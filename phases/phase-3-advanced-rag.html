@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phase 3 of the GenAI Mastery Track — Ingestion, chunking, indexes, hybrid, reranking, eval">
+<meta name="color-scheme" content="light dark">
+<title>Phase Three — Advanced RAG Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Newsreader:opsz,wght@6..72,300..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F6F2F4; --surface:#FFFFFF; --surface-2:#EFE7EB;
+  --ink:#1B1317; --ink-2:#5E5157; --ink-3:#8A7B82;
+  --line:#DED2D8; --line-strong:#C6B4BD;
+  --accent:#8E2A5B; --accent-soft:#F5E2EC;
+  --prod:#1C6B6E; --prod-soft:#DCEBEB;
+  --warn:#8A5712; --warn-soft:#F6EBD8;
+  --code-bg:#211A1E; --code-ink:#EFE4EA; --code-dim:#9C8B93; --code-key:#E97FAF; --code-str:#7FC9C6;
+  --shadow:0 1px 2px rgba(27,19,23,.05), 0 8px 24px -16px rgba(27,19,23,.22);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+    --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+    --line:#332A2F; --line-strong:#4A3E45;
+    --accent:#E97FAF; --accent-soft:#3A1E2C;
+    --prod:#63C8C4; --prod-soft:#12333A;
+    --warn:#D9A64A; --warn-soft:#33260F;
+    --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+  --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+  --line:#332A2F; --line-strong:#4A3E45;
+  --accent:#E97FAF; --accent-soft:#3A1E2C;
+  --prod:#63C8C4; --prod-soft:#12333A;
+  --warn:#D9A64A; --warn-soft:#33260F;
+  --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Newsreader",Georgia,serif;font-size:17.5px;line-height:1.68;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{font-family:"Archivo","Helvetica Neue",Arial,sans-serif;font-variation-settings:"wdth" 114;
+  text-wrap:balance;margin:0;line-height:1.12;letter-spacing:-.015em}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+p{margin:0 0 1.05em}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 26px}
+.wide{max-width:1000px;margin:0 auto;padding:0 26px}
+
+.rule-label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:14px}
+.rule-label::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* masthead */
+.masthead{padding:70px 0 38px;border-bottom:1px solid var(--line)}
+.crumb{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:24px}
+h1{font-size:clamp(38px,6.6vw,64px);font-variation-settings:"wdth" 122;font-weight:800;letter-spacing:-.035em;max-width:15ch}
+.deck{font-size:20px;color:var(--ink-2);max-width:58ch;margin-top:22px}
+.masthead .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4px 9px;
+  border:1px solid var(--line-strong);color:var(--ink-2);border-radius:2px}
+
+/* toc */
+.toc{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.toc .inner{display:flex;gap:3px;overflow-x:auto;padding:9px 26px;max-width:1000px;margin:0 auto}
+.toc a{font-family:"IBM Plex Mono",monospace;font-size:11.5px;text-decoration:none;color:var(--ink-2);
+  white-space:nowrap;padding:6px 10px;border-radius:3px}
+.toc a:hover{background:var(--surface-2);color:var(--ink)}
+.toc a b{color:var(--accent);font-weight:600}
+
+/* module */
+.mod{padding:66px 0 10px;scroll-margin-top:54px}
+.mod-head{border-top:3px solid var(--accent);padding-top:16px;margin-bottom:26px}
+.mod-num{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
+.mod h2{font-size:clamp(28px,4.2vw,40px);font-weight:750;font-variation-settings:"wdth" 118;margin-top:12px;max-width:18ch}
+.mod .sub{font-size:19px;color:var(--ink-2);font-style:italic;margin-top:14px;max-width:56ch}
+
+h3{font-size:22px;font-weight:700;font-variation-settings:"wdth" 108;margin:38px 0 14px}
+h4{font-size:16.5px;font-weight:650;font-variation-settings:"wdth" 104;margin:28px 0 9px;color:var(--ink)}
+
+/* layer 1 callout */
+.layer1{background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;
+  padding:22px 24px 18px;margin:26px 0 32px}
+.layer1 .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);display:block;margin-bottom:12px}
+.layer1 p{margin-bottom:.85em}
+.layer1 p:last-child{margin-bottom:0}
+
+.layer2tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin:34px 0 6px;display:flex;align-items:center;gap:14px}
+.layer2tag::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* code */
+pre{background:var(--code-bg);color:var(--code-ink);font-family:"IBM Plex Mono",monospace;
+  font-size:13px;line-height:1.6;padding:18px 20px;overflow-x:auto;margin:20px 0;
+  border:1px solid var(--line);border-radius:3px;tab-size:2}
+pre .c{color:var(--code-dim)}
+pre .k{color:var(--code-key)}
+pre .s{color:var(--code-str)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.86em;background:var(--surface-2);
+  padding:1px 5px;border-radius:2px;color:var(--ink)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.caption{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin:-12px 0 24px;line-height:1.6}
+
+/* formula */
+.formula{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:16px 20px;margin:22px 0;font-family:"IBM Plex Mono",monospace;font-size:14.5px;
+  overflow-x:auto;line-height:1.9}
+.formula em{color:var(--ink-3);font-style:normal;font-size:12px;display:block;margin-top:8px;
+  font-family:"Newsreader",serif;font-size:15px;line-height:1.5}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-family:"Archivo",sans-serif;font-size:14.5px;
+  font-variation-settings:"wdth" 100;background:var(--surface)}
+th{text-align:left;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500;padding:11px 14px;
+  border-bottom:1px solid var(--line-strong);white-space:nowrap;background:var(--surface-2)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;font-size:13px;white-space:nowrap}
+
+/* failure modes */
+.fails{list-style:none;padding:0;margin:22px 0;border-top:1px solid var(--line)}
+.fails li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:26px 1fr;gap:14px}
+.fails .mk{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--warn);padding-top:4px;font-weight:600}
+.fails b{font-family:"Archivo",sans-serif;font-size:15.5px;font-weight:650;font-variation-settings:"wdth" 104;
+  display:block;margin-bottom:4px;color:var(--ink)}
+.fails span{font-size:15.5px;color:var(--ink-2);line-height:1.55}
+
+/* note */
+.note{background:var(--surface-2);border-left:3px solid var(--prod);padding:15px 19px;margin:22px 0;
+  font-size:16px;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.note p:last-child{margin-bottom:0}
+
+/* projects */
+.projects{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);
+  padding:22px;box-shadow:var(--shadow)}
+.card.prod{border-top-color:var(--prod)}
+.tier{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent)}
+.card.prod .tier{color:var(--prod)}
+.card h4{font-size:18px;font-weight:700;margin:10px 0 0}
+.card p{font-size:15.5px;color:var(--ink-2);margin-top:10px}
+.card ol,.card ul{margin:12px 0 0;padding-left:18px;font-size:15px;color:var(--ink-2);line-height:1.55}
+.card li{margin-bottom:6px}
+.ship{margin-top:15px;padding-top:12px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+.ship b{color:var(--ink-2);font-weight:500}
+
+.roi{background:var(--surface-2);border-left:3px solid var(--accent);padding:20px 24px;margin:26px 0}
+.roi p:last-child{margin-bottom:0}
+
+.checks{list-style:none;padding:0;margin:20px 0;counter-reset:c}
+.checks li{position:relative;padding:11px 0 11px 38px;border-bottom:1px solid var(--line);
+  font-size:16px;color:var(--ink-2)}
+.checks li::before{counter-increment:c;content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--accent);font-weight:600}
+
+.section-close{padding:58px 0 90px}
+.colophon{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.7}
+
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap,.wide{padding:0 18px}
+  .toc .inner{padding:9px 18px}
+  .projects{grid-template-columns:1fr}
+  pre{font-size:12px;padding:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p style="margin:0 0 18px"><a href="../index.html" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none">&#8592;&nbsp; Track map</a></p>
+    <div class="crumb">GenAI Mastery Track &nbsp;/&nbsp; Phase 03 of 06</div>
+    <h1>Advanced RAG Architecture</h1>
+    <p class="deck">Retrieval-augmented generation is an information-retrieval problem wearing an LLM costume. Teams that treat it as prompt work plateau at the demo &mdash; and then blame the model.</p>
+    <div class="meta">
+      <span class="chip">6 modules</span>
+      <span class="chip">~3 weeks @ 8h</span>
+      <span class="chip">Prereq: Phases 1&ndash;2</span>
+      <span class="chip">2 milestone builds</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Module navigation">
+  <div class="inner">
+    <a href="#m31"><b>3.1</b> &nbsp;Ingestion</a>
+    <a href="#m32"><b>3.2</b> &nbsp;Chunking</a>
+    <a href="#m33"><b>3.3</b> &nbsp;Vector Indexes</a>
+    <a href="#m34"><b>3.4</b> &nbsp;Hybrid Search</a>
+    <a href="#m35"><b>3.5</b> &nbsp;Re-ranking</a>
+    <a href="#m36"><b>3.6</b> &nbsp;Evaluation</a>
+    <a href="#builds"><b>&#9670;</b> &nbsp;Milestone Builds</a>
+  </div>
+</nav>
+
+<!-- ============ 3.1 ============ -->
+<section class="mod" id="m31">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 3.1</div>
+      <h2>Ingestion &amp; Document Understanding</h2>
+      <p class="sub">Most RAG quality is decided before a single vector is computed. This is the unglamorous half of the system and it is where the ceiling gets set.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Before a library can help anyone, someone has to unpack the delivery boxes. And the books arrive in terrible shape: some are photographs of pages rather than pages, some have tables that turn into alphabet soup when you copy them out, and some are three different books stapled together with no title page.</p>
+      <p>Whoever unpacks the boxes decides what the library can ever answer. If they throw away the date on the front of a policy document, nobody can ever ask "what's the <em>current</em> rule?" &mdash; not because the librarian is bad, but because that information stopped existing at the loading dock.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The pipeline, and why each stage is separable</h3>
+    <div class="formula">
+      acquire &rarr; identify &rarr; extract &rarr; normalize &rarr; enrich &rarr; chunk &rarr; embed &rarr; index<br>
+      <em>Persist the raw bytes <strong>and</strong> the parsed intermediate. When you improve chunking in Module 3.2 you will want to re-chunk without re-downloading and re-parsing five million documents &mdash; and you will want to diff the new parse against the old.</em>
+    </div>
+
+    <h3>PDF is a drawing format, not a document format</h3>
+    <p>A PDF stores glyphs with coordinates. It does not store reading order, paragraph structure, or the fact that two visually adjacent columns are separate. Naive text extraction interleaves columns, drops table structure, and repeats headers and footers into every chunk. Three routes, chosen by cost per page and document variety:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Route</th><th>Good for</th><th>Cost / risk</th></tr></thead>
+        <tbody>
+          <tr><td>Native text extraction + layout heuristics</td><td>Digital-born, single-column, high volume</td><td>Cheapest. Fails on columns, tables, forms.</td></tr>
+          <tr><td>OCR + layout model</td><td>Scans, consistent templates, very high volume</td><td>Moderate. OCR errors propagate silently into embeddings.</td></tr>
+          <tr><td>Vision model (Phase 5.5)</td><td>Messy, varied, form-like, table-heavy</td><td>Most expensive per page. Best quality on hard documents; can hallucinate cells.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The mature answer is usually hybrid and routed: cheap extraction by default, escalate to a vision model for pages a classifier flags as complex. Measure extraction quality on a labelled sample of pages before choosing &mdash; not on the three documents someone had handy.</p>
+
+    <h3>Tables are the quality cliff</h3>
+    <p>Tables carry a disproportionate share of the answerable facts in enterprise documents, and they are what naive extraction destroys most completely. Three workable strategies, in increasing capability:</p>
+    <ol class="fails">
+      <li><span class="mk">1</span><div><b>Serialize each table separately</b><span>Extract to markdown or HTML, keep the whole table as one atomic chunk with its caption and section path. Never split a table across chunks &mdash; a row without its header is noise.</span></div></li>
+      <li><span class="mk">2</span><div><b>Row-level natural language</b><span>Render each row as a sentence using the column headers. Verbose, but it makes rows individually retrievable, which matters for lookup-style questions.</span></div></li>
+      <li><span class="mk">3</span><div><b>Structured sidecar</b><span>Load tables into a relational store and answer numerical questions with generated SQL over real data rather than by asking a model to read a table. Aggregations ("total spend by region in Q3") are computation, not retrieval &mdash; and Module 1.1 already explained why the model should not be doing arithmetic.</span></div></li>
+    </ol>
+
+    <h3>Metadata is a first-class retrieval signal</h3>
+    <p>Metadata filtering routinely delivers larger quality gains than upgrading the embedding model, and it costs almost nothing. Capture at minimum:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Field</th><th>Why it earns its place</th></tr></thead>
+        <tbody>
+          <tr><td><code>source_uri</code>, <code>doc_id</code></td><td>Citation and verification (Module 3.5)</td></tr>
+          <tr><td><code>acl</code> / permission set</td><td>The whole of the production build. Never retrofittable.</td></tr>
+          <tr><td><code>effective_from</code>, <code>expires_at</code></td><td>Without these, superseded policies answer as current &mdash; the most damaging RAG failure in regulated domains.</td></tr>
+          <tr><td><code>doc_type</code>, <code>section_path</code></td><td>Filtering and per-type chunking strategy (Module 3.2)</td></tr>
+          <tr><td><code>content_hash</code></td><td>Idempotent ingestion and change detection</td></tr>
+          <tr><td><code>embedding_model</code>, <code>chunker_version</code></td><td>Index identity. A model change means a rebuild (Module 1.2 F1).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+<span class="k">import</span> hashlib, datetime <span class="k">as</span> dt
+
+@dataclass
+<span class="k">class</span> Chunk:
+    doc_id: str
+    chunk_id: str                       <span class="c"># stable across re-runs: doc_id + ordinal</span>
+    text: str
+    section_path: list[str]             <span class="c"># ["Refund Policy", "Exceptions", "EU"]</span>
+    acl: frozenset[str]                 <span class="c"># group IDs permitted to retrieve this</span>
+    source_uri: str
+    effective_from: dt.date | <span class="k">None</span> = <span class="k">None</span>
+    expires_at: dt.date | <span class="k">None</span> = <span class="k">None</span>
+    doc_type: str = <span class="s">"unknown"</span>
+    page: int | <span class="k">None</span> = <span class="k">None</span>
+    embedding_model: str = <span class="s">""</span>
+    chunker_version: str = <span class="s">""</span>
+    content_hash: str = field(init=<span class="k">False</span>, default=<span class="s">""</span>)
+
+    <span class="k">def</span> __post_init__(self):
+        self.content_hash = hashlib.sha256(self.text.encode()).hexdigest()[:16]
+
+    <span class="k">def</span> is_current(self, on: dt.date | <span class="k">None</span> = <span class="k">None</span>) -&gt; bool:
+        on = on <span class="k">or</span> dt.date.today()
+        <span class="k">return</span> ((self.effective_from <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> self.effective_from &lt;= on) <span class="k">and</span>
+                (self.expires_at     <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> self.expires_at     &gt;= on))
+
+<span class="k">def</span> ingest_key(doc_id: str, raw: bytes, chunker_version: str, model: str) -&gt; str:
+    <span class="s">"""Idempotency key. Same inputs =&gt; same key =&gt; skip. Change any =&gt; re-ingest."""</span>
+    h = hashlib.sha256()
+    <span class="k">for</span> part <span class="k">in</span> (doc_id.encode(), raw, chunker_version.encode(), model.encode()):
+        h.update(part); h.update(b<span class="s">"|"</span>)
+    <span class="k">return</span> h.hexdigest()
+</pre>
+<p class="caption">The idempotency key includes the chunker and embedding model versions. That one detail makes "re-index everything affected by this change" a query rather than a project.</p>
+
+    <h3>Deletion is an architecture decision, not a feature</h3>
+    <p>A document is withdrawn, a customer exercises a deletion right, a contract ends. If your index cannot delete precisely &mdash; every chunk, every vector, every cached answer derived from it (Module 6.3) &mdash; you have a compliance problem that grows daily. Design the delete path on day one: <code>doc_id</code> as a first-class index field, cascade to chunks and cache keys, and a test that asserts a deleted document is unretrievable.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Reading order scrambled</b><span>Two-column layouts interleave into gibberish that still embeds happily. <em>Fix:</em> layout-aware parsing; spot-check extracted text by eye on a sample.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Headers and footers in every chunk</b><span>"CONFIDENTIAL &mdash; Page 4 of 87" in every embedding adds noise and inflates similarity between unrelated chunks. <em>Fix:</em> detect and strip repeated page furniture.</span></div></li>
+      <li><span class="mk">F3</span><div><b>No effective dates</b><span>The 2019 policy and the 2026 policy are equally retrievable and equally confident. The single most damaging enterprise RAG failure.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Permissions captured once, never refreshed</b><span>A user leaves a group; the index still says they can see the document. <em>Fix:</em> resolve ACLs at query time against the live source of truth, or re-sync on a short cycle.</span></div></li>
+      <li><span class="mk">F5</span><div><b>OCR errors embedded silently</b><span>"rn" read as "m", digits transposed. Nothing errors; retrieval just gets worse. <em>Fix:</em> confidence thresholds from the OCR engine, and route low-confidence pages to a vision model.</span></div></li>
+      <li><span class="mk">F6</span><div><b>No deletion path</b><span>Discovered during a compliance review, never before. </span></div></li>
+      <li><span class="mk">F7</span><div><b>Non-idempotent ingestion</b><span>Re-running the pipeline duplicates chunks, which then crowd out diverse results in top-k.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 3.2 ============ -->
+<section class="mod" id="m32">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 3.2</div>
+      <h2>Chunking Strategies</h2>
+      <p class="sub">The highest-leverage knob in the entire stack, and the one most teams set once from a tutorial and never revisit.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You're cutting a book into index cards so you can find things fast. Cut in the middle of a sentence and the card is useless. Make the cards too big and each one covers five different topics, so it half-matches every question and properly answers none.</p>
+      <p>And here's the one everyone gets wrong. A card that says <em>"He then resigned in March."</em> is worthless on its own &mdash; who is "he"? Which March? The fix is to write a little header at the top of every card: <em>"From Chapter 4, about the CEO, 2019."</em> Suddenly the card can be found and understood by itself.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The central tension</h3>
+    <p>Retrieval wants <strong>small</strong> chunks: a focused embedding represents one idea precisely, and precision at the top of the ranking is what matters. Generation wants <strong>large</strong> chunks: the model needs enough surrounding context to actually answer. These pull in opposite directions, and the good architectures resolve the tension rather than compromising on a middle size.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Resolution</th><th>Mechanism</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>Parent&ndash;child (small-to-big)</td><td>Embed small children; retrieve the child, return the parent</td><td>Two stores; more context tokens per hit</td></tr>
+          <tr><td>Sentence window</td><td>Embed single sentences; return the sentence plus k neighbours</td><td>Cheap; weak on cross-paragraph answers</td></tr>
+          <tr><td>Contextual retrieval</td><td>Prepend an LLM-written situating sentence to each chunk before embedding</td><td>One cheap LLM call per chunk at ingest</td></tr>
+          <tr><td>Late chunking</td><td>Embed the whole document with a long-context encoder, then pool per chunk</td><td>Requires a long-context embedding model</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The strategy ladder</h3>
+    <p>Climb it only as far as your measurements justify &mdash; each rung costs complexity.</p>
+    <ol class="fails">
+      <li><span class="mk">1</span><div><b>Fixed size</b><span>N tokens with overlap. Fast, terrible on structure. Acceptable only as a baseline to beat.</span></div></li>
+      <li><span class="mk">2</span><div><b>Recursive separator split</b><span>Try paragraph breaks, then sentences, then words &mdash; splitting at the largest separator that fits the size budget. The sensible default for prose.</span></div></li>
+      <li><span class="mk">3</span><div><b>Structure-aware</b><span>Split on real document structure: markdown headings, HTML sections, AST nodes for code (function and class boundaries, never mid-function). Carry the section path into metadata.</span></div></li>
+      <li><span class="mk">4</span><div><b>Semantic</b><span>Embed consecutive sentences and cut where similarity drops below a percentile threshold &mdash; topic-shift detection. Costs embeddings at ingest; helps most on unstructured continuous prose.</span></div></li>
+      <li><span class="mk">5</span><div><b>Late chunking</b><span>Encode the full document once so every token embedding already carries document context, then mean-pool per chunk. Each chunk vector inherits global context without any prepended text.</span></div></li>
+    </ol>
+
+    <h3>Contextual retrieval: the highest return per unit of effort</h3>
+    <p>The isolated-chunk problem &mdash; "He then resigned in March" &mdash; is solved by generating a one-or-two-sentence situating preamble for each chunk at ingest time and embedding the combination. Published results put the retrieval-failure reduction in the tens of percent, which is a larger gain than most embedding-model upgrades deliver.</p>
+    <p>The obvious objection is cost: one LLM call per chunk across millions of chunks. The answer is Module 1.4 &mdash; the document is the stable prefix, so with prompt caching you pay full price for the document once and a small marginal cost per chunk. That is what makes the technique economically viable at scale.</p>
+
+<pre><span class="k">import</span> re
+
+CONTEXT_PROMPT = <span class="s">"""&lt;document&gt;{doc}&lt;/document&gt;
+
+Here is a chunk from that document:
+&lt;chunk&gt;{chunk}&lt;/chunk&gt;
+
+Write 1-2 short sentences situating this chunk within the document, so it can be
+understood and retrieved on its own. Resolve pronouns and name the subject, the
+section, and any date the chunk depends on. Output only those sentences."""</span>
+
+<span class="k">def</span> contextualize(call, doc: str, chunks: list[str]) -&gt; list[str]:
+    <span class="s">"""Document goes FIRST so it forms the cached prefix (Module 1.4)."""</span>
+    out = []
+    <span class="k">for</span> c <span class="k">in</span> chunks:
+        ctx = call(CONTEXT_PROMPT.format(doc=doc, chunk=c), temperature=0, max_tokens=80)
+        out.append(f<span class="s">"{ctx.strip()}\n\n{c}"</span>)
+    <span class="k">return</span> out
+
+
+SEPARATORS = [<span class="s">"\n## "</span>, <span class="s">"\n### "</span>, <span class="s">"\n\n"</span>, <span class="s">"\n"</span>, <span class="s">". "</span>, <span class="s">" "</span>]
+
+<span class="k">def</span> recursive_split(text: str, max_tok: int, count, seps=SEPARATORS) -&gt; list[str]:
+    <span class="s">"""Split at the largest separator that keeps pieces under budget."""</span>
+    <span class="k">if</span> count(text) &lt;= max_tok <span class="k">or</span> <span class="k">not</span> seps:
+        <span class="k">return</span> [text]
+    sep, rest = seps[0], seps[1:]
+    parts = text.split(sep)
+    <span class="k">if</span> len(parts) == 1:
+        <span class="k">return</span> recursive_split(text, max_tok, count, rest)
+
+    out, buf = [], <span class="s">""</span>
+    <span class="k">for</span> p <span class="k">in</span> parts:
+        candidate = (buf + sep + p) <span class="k">if</span> buf <span class="k">else</span> p
+        <span class="k">if</span> count(candidate) &lt;= max_tok:
+            buf = candidate
+        <span class="k">else</span>:
+            <span class="k">if</span> buf: out.append(buf)
+            buf = p <span class="k">if</span> count(p) &lt;= max_tok <span class="k">else</span> <span class="k">None</span>
+            <span class="k">if</span> buf <span class="k">is</span> <span class="k">None</span>:
+                out.extend(recursive_split(p, max_tok, count, rest)); buf = <span class="s">""</span>
+    <span class="k">if</span> buf: out.append(buf)
+    <span class="k">return</span> out
+</pre>
+
+    <h3>Sizes, overlap, and variance</h3>
+    <p><strong>Size.</strong> Measure, but the practical band for prose is 200&ndash;800 tokens. Code should be chunked by syntactic unit &mdash; a function or class &mdash; regardless of length. Tables stay whole (Module 3.1).</p>
+    <p><strong>Overlap.</strong> 10&ndash;20% guards against a fact landing exactly on a boundary. It also costs storage and creates near-duplicate hits that crowd out diversity in top-k, so deduplicate at rank time by content hash or high similarity (Module 3.5).</p>
+    <p><strong>Variance.</strong> Keep chunk lengths in a narrow band. Long chunks drift toward the corpus centroid and win generic queries while answering nothing (Module 1.2 F4). A chunk-length histogram is a one-minute diagnostic that catches a surprising number of bad pipelines.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Mid-sentence cuts</b><span>Fixed-size splitting on characters. The clearest signal of an unexamined pipeline.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Orphaned references</b><span>Pronouns and "as described above" with no antecedent in the chunk. <em>Fix:</em> contextual retrieval.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Tables split across chunks</b><span>Header in one chunk, rows in another. Both are now noise.</span></div></li>
+      <li><span class="mk">F4</span><div><b>One strategy for all document types</b><span>Legal contracts, chat transcripts, code, and slide decks have nothing structurally in common. <em>Fix:</em> route by <code>doc_type</code>.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Overlap duplicates flooding top-k</b><span>Five near-identical chunks fill the context window with one fact. <em>Fix:</em> dedupe plus MMR (Module 3.5).</span></div></li>
+      <li><span class="mk">F6</span><div><b>Re-chunking without re-embedding</b><span>New chunk boundaries, stale vectors. Silent, total corruption of the index.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Chunking tuned on three documents</b><span>The three someone had open. <em>Fix:</em> tune against the golden set of Module 3.6.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 3.3 ============ -->
+<section class="mod" id="m33">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 3.3</div>
+      <h2>Vector Stores &amp; ANN Indexes</h2>
+      <p class="sub">Approximate search trades recall for speed. If you are not measuring recall, you cannot see the thing you are trading away.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You want the house nearest to yours in a city of fifty million houses. You could visit every house and measure &mdash; correct, and it takes a year. Instead the city has a road network with express highways between neighbourhoods and small streets inside them. You take a highway to roughly the right area, then walk the small streets to the nearest door.</p>
+      <p>You almost always end up at the right house. <em>Almost.</em> And the size of that "almost" is a dial you control: walk more streets and you're more likely to be right, but it takes longer. The mistake is not knowing the dial exists, and never checking where it's set.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Recall is the currency</h3>
+    <div class="formula">
+      recall@k = |ANN_top_k &cap; exact_top_k| / k<br>
+      <em>Measured against brute-force ground truth on a sample of real queries. This number is invisible unless you compute it &mdash; nothing in your stack will warn you when it falls from 0.98 to 0.6 after a config change.</em>
+    </div>
+
+    <h3>HNSW: the default, and its three dials</h3>
+    <p>A hierarchical navigable small-world graph. Upper layers hold long-range links for coarse navigation; the bottom layer holds a dense neighbourhood graph. Search greedily descends, then explores the base layer with a bounded candidate queue.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Effect</th><th>Changeable after build?</th></tr></thead>
+        <tbody>
+          <tr><td><code>M</code> (edges per node)</td><td>Higher = better recall, more memory, slower build. 16&ndash;48 typical.</td><td>No &mdash; rebuild</td></tr>
+          <tr><td><code>efConstruction</code></td><td>Build-time candidate depth. Higher = better graph, slower build. 100&ndash;400.</td><td>No &mdash; rebuild</td></tr>
+          <tr><td><code>efSearch</code></td><td>Query-time candidate depth. <strong>The runtime recall/latency dial.</strong></td><td>Yes &mdash; per query</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Memory is roughly the vectors plus the graph: <code>n &times; d &times; bytes</code> for vectors, plus on the order of <code>n &times; M &times; 2 &times; 4</code> bytes for links. At 50M vectors the graph alone is tens of gigabytes &mdash; which is why quantization is not optional at scale.</p>
+
+    <h3>The alternatives, and when they win</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Index</th><th>Wins when</th><th>Dial</th></tr></thead>
+        <tbody>
+          <tr><td>Flat / exact</td><td>Under ~100k vectors, or recall must be 1.0</td><td>none</td></tr>
+          <tr><td>HNSW</td><td>Most cases up to ~100M with enough RAM</td><td><code>efSearch</code></td></tr>
+          <tr><td>IVF-PQ</td><td>Billion scale; memory is the binding constraint</td><td><code>nprobe</code></td></tr>
+          <tr><td>Disk-based (DiskANN-style)</td><td>Corpus far exceeds RAM; SSD latency acceptable</td><td>beam width</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>IVF-PQ clusters vectors into <code>nlist</code> cells and product-quantizes the residuals into compact codes. Enormous memory savings, meaningfully lower recall, and it requires training on a representative sample. <code>nprobe</code> controls how many cells are searched.</p>
+
+    <h3>Quantization, and the rescoring pattern</h3>
+    <p>Compress the index, then restore quality on a small candidate set:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Precision</th><th>Size vs fp32</th><th>Typical recall impact</th></tr></thead>
+        <tbody>
+          <tr><td>fp32</td><td class="num">1&times;</td><td>baseline</td></tr>
+          <tr><td>fp16 / bf16</td><td class="num">0.5&times;</td><td>negligible</td></tr>
+          <tr><td>int8 (scalar)</td><td class="num">0.25&times;</td><td>small, recoverable by rescoring</td></tr>
+          <tr><td>binary (1 bit/dim)</td><td class="num">0.03&times;</td><td>large alone; near-baseline with fp32 rescoring of the top few hundred</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Binary search over the full corpus followed by full-precision rescoring of the top ~200, combined with the Matryoshka truncation of Module 1.2, is the standard way to keep a very large index in memory.</p>
+
+    <h3>Filtering: the trap that decides your multi-tenant architecture</h3>
+    <p>This is the part that surprises people, and it is the single most important paragraph in the module.</p>
+    <p><strong>Pre-filtering</strong> &mdash; restricting to matching vectors before the graph search &mdash; breaks the graph's navigability. HNSW relies on connectivity to route toward the query; when a selective filter removes most nodes, the walk strands in a region where every neighbour is excluded, and recall collapses. It does not error. It quietly returns worse results, and the collapse is worst exactly when the filter is most selective &mdash; which is exactly the multi-tenant case.</p>
+    <p><strong>Post-filtering</strong> &mdash; retrieve top-k then discard non-matching &mdash; returns too few results, or none, when the filter is selective.</p>
+    <p>Three real solutions:</p>
+    <ol class="fails">
+      <li><span class="mk">1</span><div><b>Filter-aware ANN</b><span>Index implementations that evaluate label constraints during traversal, maintaining connectivity. The correct answer when your store supports it.</span></div></li>
+      <li><span class="mk">2</span><div><b>Partitioned indexes</b><span>One index per tenant or per security domain. Perfect isolation and perfect recall; costs memory overhead per partition and struggles with many small tenants.</span></div></li>
+      <li><span class="mk">3</span><div><b>Over-fetch with a recall budget</b><span>Retrieve k &times; (1/selectivity) &times; safety, then filter. Works for coarse filters, degrades badly for selective ones, and must be measured rather than assumed.</span></div></li>
+    </ol>
+
+<pre><span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> recall_at_k(index_search, corpus: np.ndarray, queries: np.ndarray, k=10, **kw):
+    <span class="s">"""Ground truth by brute force. Run this on every index config change."""</span>
+    hits = 0
+    <span class="k">for</span> q <span class="k">in</span> queries:
+        exact = set(np.argsort(corpus @ q)[::-1][:k].tolist())     <span class="c"># unit-normalized</span>
+        approx = set(index_search(q, k=k, **kw))
+        hits += len(exact &amp; approx)
+    <span class="k">return</span> hits / (k * len(queries))
+
+<span class="k">def</span> sweep_ef(index_search, corpus, queries, k=10, efs=(16, 32, 64, 128, 256, 512)):
+    <span class="s">"""Find the knee. Recall usually saturates long before latency does."""</span>
+    <span class="k">return</span> {ef: round(recall_at_k(index_search, corpus, queries, k, ef_search=ef), 4)
+            <span class="k">for</span> ef <span class="k">in</span> efs}
+
+<span class="k">def</span> filtered_recall(index_search, corpus, queries, mask_fn, k=10, **kw):
+    <span class="s">"""The measurement almost nobody takes: recall UNDER a selective filter."""</span>
+    hits = 0
+    <span class="k">for</span> q <span class="k">in</span> queries:
+        allowed = np.where(mask_fn(q))[0]
+        scores = corpus[allowed] @ q
+        exact = set(allowed[np.argsort(scores)[::-1][:k]].tolist())
+        hits += len(exact &amp; set(index_search(q, k=k, filter=mask_fn(q), **kw)))
+    <span class="k">return</span> hits / (k * len(queries))
+</pre>
+<p class="caption">Run <code>filtered_recall</code> at your real filter selectivity before choosing a store. A vendor benchmark showing 0.99 unfiltered recall says nothing about your ACL-filtered workload.</p>
+
+    <h3>pgvector or a dedicated store?</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Choose pgvector when</th><th>Choose a dedicated store when</th></tr></thead>
+        <tbody>
+          <tr><td>Under roughly 5&ndash;10M vectors</td><td>Tens of millions and up</td></tr>
+          <tr><td>Rich relational filtering matters &mdash; joins, transactions, real ACL tables</td><td>Filtering is simple or partitioned by tenant</td></tr>
+          <tr><td>You already operate Postgres and value one backup and one consistency story</td><td>You need per-index scaling, sharding, or specialised index types</td></tr>
+          <tr><td>Vectors must be transactionally consistent with the rows they describe</td><td>Eventual consistency is fine</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Operational simplicity is a real engineering value. Most teams under ten million chunks are better served by the database they already run well than by a second stateful system they run badly.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Never measuring recall</b><span>The foundational error. Every other failure in this module is invisible without it.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Selective pre-filters on a graph index</b><span>Recall collapse that presents as "the AI got worse for enterprise customers".</span></div></li>
+      <li><span class="mk">F3</span><div><b>Tuning build parameters after building</b><span><code>M</code> and <code>efConstruction</code> are baked in. Plan a rebuild path from day one.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Mixed embedding versions in one index</b><span>Module 1.2 F1, now at scale. <em>Fix:</em> embedding model in the index identity and in every chunk record.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Tenant skew</b><span>One customer with 80% of the corpus makes a shared index behave like theirs. <em>Fix:</em> partition the large tenants.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Un-normalized vectors with cosine</b><span>Silent, corpus-wide ranking corruption (Module 1.2). <em>Fix:</em> normalize at write, assert at read.</span></div></li>
+      <li><span class="mk">F7</span><div><b>No rebuild runbook</b><span>Re-indexing 50M chunks is a multi-day operation. Discovering that during an incident is a bad time to learn it.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 3.4 ============ -->
+<section class="mod" id="m34">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 3.4</div>
+      <h2>Hybrid Search &amp; Query Transformation</h2>
+      <p class="sub">Dense retrieval is excellent at meaning and unreliable at exactness. Keyword search is the reverse. Shipping only one of them is choosing which half of your queries to fail.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You have two librarians. The first matches words exactly. Ask for part number "XR-4471" and she finds it instantly; ask for "the thing that keeps my coffee hot" and she shrugs.</p>
+      <p>The second understands what you <em>mean</em>. She's brilliant at the coffee question and hopeless at the part number, because to her "XR-4471" looks a lot like "XR-4472".</p>
+      <p>The obvious move is to ask both and combine their answers. The subtle part is how you combine them, because they score things on completely different scales &mdash; like averaging a temperature in Celsius with a distance in miles. The trick is to ignore their scores and use only their <em>rankings</em>.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>BM25, and why it refuses to die</h3>
+    <div class="formula">
+      score(q,d) = &Sigma;<sub>t&isin;q</sub> IDF(t) &middot; [ f(t,d)&middot;(k&#8321;+1) ] / [ f(t,d) + k&#8321;&middot;(1 &minus; b + b&middot;|d|/avgdl) ]<br>
+      <em>Three ideas: term frequency with <strong>saturation</strong> (the tenth occurrence adds little), inverse document frequency (rare terms carry more signal), and length normalization. k&#8321;&asymp;1.2&ndash;1.5, b&asymp;0.75.</em>
+    </div>
+    <p>BM25 remains unbeaten on the query classes where the token itself is the signal: product codes, error codes, SKUs, ticket IDs, surnames, acronyms, API method names, exact quoted phrases. An embedding model maps these into a smooth semantic space, which is precisely the wrong thing to do with an identifier. Learned sparse retrievers extend the idea &mdash; expanding a query with related terms while keeping the efficiency of an inverted index &mdash; and sit usefully between BM25 and dense retrieval.</p>
+
+    <h3>Fusion: use ranks, not scores</h3>
+    <p>Normalizing and averaging heterogeneous scores is fragile: the distributions differ per query, so a min-max normalization is dominated by whichever list happens to have an outlier. <strong>Reciprocal Rank Fusion</strong> avoids the problem by discarding scores entirely.</p>
+    <div class="formula">
+      RRF(d) = &Sigma;<sub>r&isin;retrievers</sub> 1 / (k + rank<sub>r</sub>(d)) &nbsp;&nbsp;&nbsp; k &asymp; 60<br>
+      <em>Rank 1 contributes 1/61, rank 2 contributes 1/62 &mdash; a gentle decay that rewards appearing in several lists over ranking first in one. No tuning, no score calibration, robust across query types. It is the correct default.</em>
+    </div>
+
+<pre><span class="k">from</span> collections <span class="k">import</span> defaultdict
+<span class="k">import</span> math, re
+
+<span class="k">def</span> rrf(ranked_lists: list[list[str]], k: int = 60, weights=<span class="k">None</span>) -&gt; list[tuple[str, float]]:
+    <span class="s">"""Fuse any number of ranked ID lists. Scores are never compared."""</span>
+    weights = weights <span class="k">or</span> [1.0] * len(ranked_lists)
+    scores = defaultdict(float)
+    <span class="k">for</span> w, lst <span class="k">in</span> zip(weights, ranked_lists):
+        <span class="k">for</span> rank, doc_id <span class="k">in</span> enumerate(lst, start=1):
+            scores[doc_id] += w / (k + rank)
+    <span class="k">return</span> sorted(scores.items(), key=<span class="k">lambda</span> x: -x[1])
+
+
+<span class="k">class</span> BM25:
+    <span class="k">def</span> __init__(self, docs: list[list[str]], k1=1.5, b=0.75):
+        self.docs, self.k1, self.b = docs, k1, b
+        self.N = len(docs)
+        self.avgdl = sum(len(d) <span class="k">for</span> d <span class="k">in</span> docs) / max(self.N, 1)
+        self.df = defaultdict(int)
+        <span class="k">for</span> d <span class="k">in</span> docs:
+            <span class="k">for</span> t <span class="k">in</span> set(d):
+                self.df[t] += 1
+
+    <span class="k">def</span> idf(self, t: str) -&gt; float:
+        n = self.df.get(t, 0)
+        <span class="k">return</span> math.log(1 + (self.N - n + 0.5) / (n + 0.5))
+
+    <span class="k">def</span> search(self, query: list[str], k=50) -&gt; list[int]:
+        out = []
+        <span class="k">for</span> i, d <span class="k">in</span> enumerate(self.docs):
+            dl, s = len(d), 0.0
+            <span class="k">for</span> t <span class="k">in</span> query:
+                f = d.count(t)
+                <span class="k">if</span> f:
+                    s += self.idf(t) * f * (self.k1 + 1) / (
+                         f + self.k1 * (1 - self.b + self.b * dl / self.avgdl))
+            <span class="k">if</span> s: out.append((i, s))
+        <span class="k">return</span> [i <span class="k">for</span> i, _ <span class="k">in</span> sorted(out, key=<span class="k">lambda</span> x: -x[1])[:k]]
+</pre>
+<p class="caption">Roughly forty lines gets you the retriever that dense-only systems keep losing to on identifier queries. Production stacks use an inverted index for speed, not a different formula.</p>
+
+    <h3>Query transformation</h3>
+    <p>Each of these costs at least one model call. Adopt them one at a time and keep only those that move the metrics in Module 3.6.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Technique</th><th>Solves</th><th>Watch for</th></tr></thead>
+        <tbody>
+          <tr><td>Query rewriting</td><td>Multi-turn context: "what about the EU?" &rarr; "what is the refund policy in the EU?"</td><td>Rewrites that silently drop constraints such as dates or product names</td></tr>
+          <tr><td>Decomposition</td><td>Multi-hop: "how does our policy compare to the 2024 rule?" &rarr; two retrievals</td><td>Cost multiplication; sub-answers that need joining, not concatenating</td></tr>
+          <tr><td>Multi-query</td><td>Vocabulary mismatch &mdash; generate n paraphrases and fuse with RRF</td><td>n&times; retrieval cost; diminishing past 3&ndash;4</td></tr>
+          <tr><td>HyDE</td><td>Short or vague queries &mdash; generate a hypothetical answer and embed <em>that</em></td><td>Fails when the model has no domain knowledge; can drag retrieval toward a fabrication</td></tr>
+          <tr><td>Routing</td><td>Queries that should not hit RAG at all &mdash; chit-chat, computation, live data</td><td>Router accuracy becomes a first-class metric</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Query rewriting in multi-turn conversation is not optional.</strong> An embedding of "what about the EU?" retrieves nothing useful. Resolving the query against conversation history before retrieval is the single most impactful transformation for any chat-shaped product.</p>
+
+    <h3>The system must be able to say nothing was found</h3>
+    <p>Every retriever returns its top k, ranked, always &mdash; including when the corpus contains no relevant document. Without an explicit no-results path, a system that should say "I don't have information on that" instead confidently answers from the five least-irrelevant chunks in the index. Implement it as a floor on the fused or reranked score, calibrated against your random-pair baseline (Module 1.2), plus a refusal branch in the prompt contract. Then test it: your golden set must contain unanswerable questions (Module 3.6).</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Dense-only on identifier queries</b><span>Order numbers, SKUs, error codes silently fail. The most common gap in a first RAG build.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Score-scale fusion</b><span>Averaging normalized BM25 and cosine scores. Unstable per query. <em>Fix:</em> RRF.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Rewrites that drop constraints</b><span>"In 2023" or "for enterprise plans" disappears in the rewrite. <em>Fix:</em> require the rewrite to preserve named entities and dates; assert it in tests.</span></div></li>
+      <li><span class="mk">F4</span><div><b>No no-results path</b><span>The system cannot be silent, so it confabulates. </span></div></li>
+      <li><span class="mk">F5</span><div><b>Transformations stacked without measurement</b><span>Rewrite plus multi-query plus HyDE, five model calls per question, no evidence any of it helped.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Stopword removal on modern pipelines</b><span>Negation and short function words carry meaning for dense retrieval. Aggressive keyword-era preprocessing hurts.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 3.5 ============ -->
+<section class="mod" id="m35">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 3.5</div>
+      <h2>Re-ranking &amp; Context Assembly</h2>
+      <p class="sub">The largest single quality gain available per unit of engineering effort &mdash; and the stage where citations stop being decoration and become a control.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>The first search hands you a hundred books that <em>might</em> help. Before you read any of them, a specialist skims each one with your actual question in her hand and reorders the pile properly.</p>
+      <p>Why not have her skim all fifty million? Because she's slow. She's slow precisely <em>because</em> she reads your question and the book together, which is also exactly why she's good. So you use the fast method to get from fifty million to a hundred, and the slow careful method to get from a hundred to the five you'll actually read.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Why two stages exist at all</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th></th><th>Bi-encoder (retrieval)</th><th>Cross-encoder (re-ranking)</th></tr></thead>
+        <tbody>
+          <tr><td>Input</td><td>Query and document encoded <em>separately</em></td><td>Query and document encoded <em>together</em>, one sequence</td></tr>
+          <tr><td>Attention</td><td>None between query and document</td><td>Full cross-attention over both (Module 1.3)</td></tr>
+          <tr><td>Precomputable</td><td>Yes &mdash; document vectors built at ingest</td><td>No &mdash; every pair must be computed at query time</td></tr>
+          <tr><td>Cost</td><td>One ANN lookup over the corpus</td><td>~5&ndash;50&#8239;ms per pair, batched</td></tr>
+          <tr><td>Accuracy</td><td>Good</td><td>Substantially better</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The bi-encoder's entire advantage &mdash; precomputation &mdash; comes from the query never seeing the document. That is also its entire limitation. Late-interaction models sit between the two: token-level embeddings scored with MaxSim, precomputable but expensive in storage.</p>
+
+    <h3>The standard configuration</h3>
+    <div class="formula">
+      retrieve 50&ndash;200 (hybrid, Module 3.4) &rarr; re-rank &rarr; diversify (MMR) &rarr; keep 3&ndash;10 &rarr; assemble<br>
+      <em>The critical asymmetry: <strong>a re-ranker cannot retrieve what retrieval missed.</strong> Recall is set upstream and can only be preserved, never recovered. If recall@200 is 0.7, your ceiling is 0.7 no matter how good the re-ranker is.</em>
+    </div>
+
+    <h3>Diversity: MMR</h3>
+    <p>Top-k by relevance alone frequently returns five near-identical chunks &mdash; especially with overlap (Module 3.2). Maximal Marginal Relevance trades a little relevance for coverage:</p>
+    <div class="formula">
+      MMR = argmax<sub>d&isin;R\S</sub> [ &lambda;&middot;rel(d,q) &minus; (1&minus;&lambda;)&middot;max<sub>s&isin;S</sub> sim(d,s) ]<br>
+      <em>&lambda;&asymp;0.7 is a reasonable default. Lower it when questions typically need several distinct facts; raise it for single-fact lookups.</em>
+    </div>
+
+<pre><span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> mmr(cand_vecs, cand_scores, k=6, lam=0.7):
+    <span class="s">"""Select k results balancing relevance against redundancy."""</span>
+    selected, remaining = [], list(range(len(cand_scores)))
+    <span class="k">while</span> remaining <span class="k">and</span> len(selected) &lt; k:
+        <span class="k">if</span> <span class="k">not</span> selected:
+            best = max(remaining, key=<span class="k">lambda</span> i: cand_scores[i])
+        <span class="k">else</span>:
+            S = cand_vecs[selected]
+            best = max(remaining, key=<span class="k">lambda</span> i:
+                       lam * cand_scores[i] - (1 - lam) * float((S @ cand_vecs[i]).max()))
+        selected.append(best); remaining.remove(best)
+    <span class="k">return</span> selected
+
+
+<span class="k">def</span> assemble(chunks, budget_tokens: int, count) -&gt; str:
+    <span class="s">"""Best-first, second-best LAST: the U-shaped attention curve of Module 1.4."""</span>
+    kept, used = [], 0
+    <span class="k">for</span> c <span class="k">in</span> chunks:
+        block = (f<span class="s">"&lt;doc id=\"{c.chunk_id}\" source=\"{c.source_uri}\" "</span>
+                 f<span class="s">"date=\"{c.effective_from}\"&gt;\n{c.text}\n&lt;/doc&gt;"</span>)
+        n = count(block)
+        <span class="k">if</span> used + n &gt; budget_tokens:
+            <span class="k">break</span>
+        kept.append(block); used += n
+
+    <span class="k">if</span> len(kept) &gt;= 3:                  <span class="c"># strongest at both edges, weakest in the middle</span>
+        head, *middle, tail = kept
+        kept = [head] + middle[::-1] + [tail]
+    <span class="k">return</span> <span class="s">"\n\n"</span>.join(kept)
+
+
+<span class="k">def</span> verify_citations(answer: str, cited_ids: list[str], chunks_by_id: dict, entails) -&gt; dict:
+    <span class="s">"""Turn citation from decoration into a control: check each claim is supported."""</span>
+    problems = []
+    <span class="k">for</span> cid <span class="k">in</span> cited_ids:
+        <span class="k">if</span> cid <span class="k">not</span> <span class="k">in</span> chunks_by_id:
+            problems.append(f<span class="s">"cited unknown chunk {cid}"</span>);  <span class="k">continue</span>
+        <span class="k">if</span> <span class="k">not</span> entails(premise=chunks_by_id[cid].text, hypothesis=answer):
+            problems.append(f<span class="s">"claim not supported by {cid}"</span>)
+    uncited = <span class="k">not</span> cited_ids <span class="k">and</span> len(answer.split()) &gt; 25
+    <span class="k">return</span> {<span class="s">"ok"</span>: <span class="k">not</span> problems <span class="k">and</span> <span class="k">not</span> uncited,
+            <span class="s">"problems"</span>: problems + ([<span class="s">"substantive answer with no citation"</span>] <span class="k">if</span> uncited <span class="k">else</span> [])}
+</pre>
+<p class="caption">Three ideas worth stealing: stable chunk IDs in the context so citations are mechanically resolvable, edge-weighted ordering because attention is U-shaped, and a post-hoc entailment check that makes an unsupported claim <em>detectable</em> rather than merely discouraged.</p>
+
+    <h3>Context compression</h3>
+    <p>Three approaches, with a real tradeoff against verifiability:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>How</th><th>Cost to citations</th></tr></thead>
+        <tbody>
+          <tr><td>Extractive</td><td>Select the sentences within each chunk that address the query</td><td>None &mdash; spans remain verbatim and quotable</td></tr>
+          <tr><td>Abstractive</td><td>Summarize each chunk against the query</td><td>High &mdash; the summary is no longer quotable source text</td></tr>
+          <tr><td>Token pruning</td><td>Drop low-information tokens by a small model's estimate</td><td>Moderate; degrades readability of quoted spans</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Prefer extractive compression wherever citation fidelity matters, which in enterprise settings is nearly everywhere. And note the cheapest compression of all: retrieve fewer, better chunks. Module 1.4's attention-dilution result means a tight context of four excellent chunks routinely beats twelve mediocre ones on both quality <em>and</em> cost.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Re-ranking a bad candidate set</b><span>Adding a re-ranker to a system with poor recall@200 produces a beautifully ordered list of wrong documents. <em>Fix:</em> measure retrieval recall first (Module 3.6).</span></div></li>
+      <li><span class="mk">F2</span><div><b>Candidate pool too small</b><span>Re-ranking the top 10 barely changes anything. The gain comes from re-ranking 50&ndash;200.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Near-duplicate flooding</b><span>Overlapping chunks fill the window with one fact. <em>Fix:</em> dedupe by content hash, then MMR.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Abstractive compression under a citation requirement</b><span>The model cites a summary it wrote, not a source. The audit trail is now circular.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Relevance-ordered context, best-first only</b><span>Puts the second-most-important document in the dead zone. <em>Fix:</em> edge-weighted ordering.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Citations never verified</b><span>The model cites plausibly and sometimes wrongly. Unverified citations are worse than none: they manufacture unearned trust.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Re-ranker latency unbudgeted</b><span>200 pairs at 20&#8239;ms serial is four seconds. <em>Fix:</em> batch, cap the pool, and measure p95.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 3.6 ============ -->
+<section class="mod" id="m36">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 3.6</div>
+      <h2>Evaluation: Making RAG a Measured System</h2>
+      <p class="sub">Until retrieval and generation are scored separately, every RAG problem looks like a model problem. Almost none of them are.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You can't tell whether a search got better by trying three questions you happen to like. You need the same list of questions every time, with the right answers written down beforehand, and a score that goes up or down.</p>
+      <p>And the list has to include questions the library <em>can't</em> answer &mdash; otherwise you never find out whether your librarian says "we don't have that" or just makes something up. The trick questions are the most valuable ones on the list.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Separate the two systems</h3>
+    <p>A RAG pipeline is a retriever feeding a generator. Measuring only end-to-end answer quality tells you something got worse without telling you which half. Score them independently and the diagnosis becomes mechanical:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Symptom</th><th>Diagnosis</th><th>Where to work</th></tr></thead>
+        <tbody>
+          <tr><td>Low context recall</td><td>The right chunk was never retrieved</td><td>Chunking (3.2), hybrid (3.4), index recall (3.3)</td></tr>
+          <tr><td>High recall, low context precision</td><td>Right chunk retrieved but ranked low</td><td>Re-ranking (3.5)</td></tr>
+          <tr><td>Good context, low faithfulness</td><td>Model ignored or contradicted the context</td><td>Prompt contract (2.1), assembly order (3.5)</td></tr>
+          <tr><td>Faithful but unhelpful</td><td>Answering the wrong question</td><td>Query rewriting (3.4), answer relevancy</td></tr>
+          <tr><td>Confident answer to an unanswerable question</td><td>No refusal path</td><td>No-results floor (3.4), refusal contract</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Retrieval metrics</h3>
+    <div class="formula">
+      recall@k = |relevant &cap; retrieved<sub>k</sub>| / |relevant|<br>
+      MRR = mean( 1 / rank of first relevant result )<br>
+      nDCG@k = DCG@k / IDCG@k, &nbsp; DCG@k = &Sigma; rel<sub>i</sub> / log&#8322;(i+1)<br>
+      <em>Recall@k for "did we get it at all" &mdash; the ceiling on everything downstream. MRR for "how fast do we get to the first good one". nDCG when relevance is graded rather than binary.</em>
+    </div>
+
+    <h3>The golden set is the real artifact</h3>
+    <p>Fifty to two hundred questions, drawn from real user queries, each labelled with the chunk IDs that should be retrieved and a reference answer. It is unglamorous, it takes a week, and it is worth more than any other week you will spend on the project. Compose it deliberately:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Category</th><th>Share</th><th>Tests</th></tr></thead>
+        <tbody>
+          <tr><td>Straightforward answerable</td><td class="num">~40%</td><td>Baseline competence</td></tr>
+          <tr><td>Multi-hop / synthesis</td><td class="num">~20%</td><td>Retrieval breadth and assembly</td></tr>
+          <tr><td>Identifier / exact lookup</td><td class="num">~10%</td><td>The keyword half of hybrid search</td></tr>
+          <tr><td>Unanswerable</td><td class="num">~15%</td><td>Refusal &mdash; the category everyone omits</td></tr>
+          <tr><td>Ambiguous</td><td class="num">~10%</td><td>Clarification instead of guessing</td></tr>
+          <tr><td>Temporal / superseded</td><td class="num">~5%</td><td>Effective dates (3.1) actually working</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Ragas metrics, defined precisely</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>Definition</th><th>Needs a reference answer?</th></tr></thead>
+        <tbody>
+          <tr><td>Faithfulness</td><td>Fraction of claims in the answer entailed by the retrieved context</td><td>No</td></tr>
+          <tr><td>Answer relevancy</td><td>Does the answer address the question asked</td><td>No</td></tr>
+          <tr><td>Context precision</td><td>Are the relevant chunks ranked at the top of the retrieved set</td><td>No (with ranking labels)</td></tr>
+          <tr><td>Context recall</td><td>Fraction of the reference answer's claims supported by retrieved context</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Faithfulness is your hallucination detector and needs no ground truth, which makes it the one metric you can also run continuously on live traffic (Module 6.5).</p>
+
+<pre><span class="k">import</span> math
+
+<span class="k">def</span> recall_at_k(retrieved: list[str], relevant: set[str], k: int) -&gt; float:
+    <span class="k">if</span> <span class="k">not</span> relevant: <span class="k">return</span> 1.0
+    <span class="k">return</span> len(set(retrieved[:k]) &amp; relevant) / len(relevant)
+
+<span class="k">def</span> mrr(retrieved: list[str], relevant: set[str]) -&gt; float:
+    <span class="k">for</span> i, d <span class="k">in</span> enumerate(retrieved, 1):
+        <span class="k">if</span> d <span class="k">in</span> relevant: <span class="k">return</span> 1.0 / i
+    <span class="k">return</span> 0.0
+
+<span class="k">def</span> ndcg_at_k(retrieved: list[str], grades: dict[str, float], k: int) -&gt; float:
+    dcg  = sum(grades.get(d, 0.0) / math.log2(i + 1) <span class="k">for</span> i, d <span class="k">in</span> enumerate(retrieved[:k], 1))
+    ideal = sorted(grades.values(), reverse=<span class="k">True</span>)[:k]
+    idcg = sum(g / math.log2(i + 1) <span class="k">for</span> i, g <span class="k">in</span> enumerate(ideal, 1))
+    <span class="k">return</span> dcg / idcg <span class="k">if</span> idcg <span class="k">else</span> 0.0
+
+<span class="k">def</span> evaluate(pipeline, golden: list[dict], k=10) -&gt; dict:
+    <span class="s">"""Retrieval and generation scored separately, plus refusal behaviour."""</span>
+    R, M, refusal_ok, faith = [], [], [], []
+    <span class="k">for</span> case <span class="k">in</span> golden:
+        res = pipeline(case[<span class="s">"question"</span>])
+        ids = [c.chunk_id <span class="k">for</span> c <span class="k">in</span> res[<span class="s">"chunks"</span>]]
+        relevant = set(case.get(<span class="s">"relevant_chunk_ids"</span>, []))
+
+        <span class="k">if</span> case[<span class="s">"answerable"</span>]:
+            R.append(recall_at_k(ids, relevant, k))
+            M.append(mrr(ids, relevant))
+            faith.append(res[<span class="s">"faithfulness"</span>])
+        <span class="k">else</span>:
+            refusal_ok.append(res[<span class="s">"refused"</span>])       <span class="c"># the category everyone forgets</span>
+
+    <span class="k">return</span> {<span class="s">"recall@k"</span>:    sum(R) / max(len(R), 1),
+            <span class="s">"mrr"</span>:         sum(M) / max(len(M), 1),
+            <span class="s">"faithfulness"</span>: sum(faith) / max(len(faith), 1),
+            <span class="s">"refusal_rate"</span>: sum(refusal_ok) / max(len(refusal_ok), 1),
+            <span class="s">"n_answerable"</span>: len(R), <span class="s">"n_unanswerable"</span>: len(refusal_ok)}
+</pre>
+
+    <h3>Evaluation in CI, and the loop back from production</h3>
+    <p>Tier it so cost stays sane: a fast subset (~30 cases) on every pull request, the full golden set nightly, and a red-team suite on every deploy (Module 6.2). Gate merges on thresholds you registered <em>before</em> running &mdash; and remember from Module 2.5 that a single run is a sample, so gate on intervals rather than point estimates.</p>
+    <p>Then close the loop. Sample live traffic, run faithfulness asynchronously, and route every thumbs-down and every human escalation into a triage queue whose output is new golden-set cases. A RAG system that does not grow its eval set from production is a system whose quality is frozen at launch.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>End-to-end scoring only</b><span>You know it regressed. You do not know whether to touch chunking, the index, the re-ranker, or the prompt.</span></div></li>
+      <li><span class="mk">F2</span><div><b>No unanswerable questions</b><span>Refusal is never measured, so it is never learned. The system's confident wrong answers are invisible to your metrics.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Golden set written by the prompt author</b><span>Encodes the same assumptions the system already makes. <em>Fix:</em> draw from real query logs.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Uncalibrated judge</b><span>Module 2.5, again. Measure agreement before trusting the number.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Eval cases leaking into few-shot examples</b><span>Scores rise; nothing improves. <em>Fix:</em> mechanical separation, asserted in CI.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Thresholds tuned on the same set that gates</b><span>You have fitted to the noise.</span></div></li>
+      <li><span class="mk">F7</span><div><b>No re-baseline after a model or index change</b><span>Comparing today's score against a baseline from a different embedding model is comparing nothing to nothing.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ BUILDS ============ -->
+<section class="mod" id="builds">
+  <div class="wide">
+    <div class="mod-head">
+      <div class="mod-num">MILESTONE BUILDS</div>
+      <h2>Four Iterations, Then a Platform Legal Will Sign Off On</h2>
+      <p class="sub">The toy build teaches you that your instincts about retrieval are wrong. The production build is the one where permissions, not relevance, are the hard part.</p>
+    </div>
+
+    <div class="projects">
+      <div class="card">
+        <div class="tier">Toy &middot; Hello World</div>
+        <h4>One PDF, Four Iterations</h4>
+        <p>Naive RAG over a single document, improved four times, with the score printed after every change.</p>
+        <ol>
+          <li>Write a 20-question golden set by hand &mdash; including four unanswerable questions and two exact-identifier lookups.</li>
+          <li><b>Baseline:</b> fixed 500-token chunks, dense-only, top-5. Record recall@5, MRR, faithfulness.</li>
+          <li><b>+Hybrid:</b> add BM25 and fuse with RRF. Watch the identifier questions move.</li>
+          <li><b>+Re-rank:</b> retrieve 50, cross-encode, keep 5. Expect the largest single jump.</li>
+          <li><b>+Context:</b> add contextual retrieval headers and re-embed.</li>
+          <li>Plot all four scores. Then find the change that made something <em>worse</em> and explain why.</li>
+        </ol>
+        <div class="ship"><b>Done when:</b> one of your four "obvious" improvements measurably hurt a metric and you can name the mechanism.<br><b>Effort:</b> one long day. <b>Deps:</b> numpy, an embedding API, a re-ranker.</div>
+      </div>
+
+      <div class="card prod">
+        <div class="tier">Production &middot; Enterprise</div>
+        <h4>Multi-Tenant Governed Knowledge Platform</h4>
+        <p>Company-wide retrieval where relevance is the easy part. The hard requirement is that a user must never retrieve a chunk they are not entitled to see &mdash; provably, under adversarial testing.</p>
+        <ol>
+          <li><b>Ingestion.</b> Idempotent, content-hashed, layout-aware, with tables handled atomically and effective dates captured. A working deletion path, tested.</li>
+          <li><b>ACL architecture.</b> Permissions resolved at query time against the live source of truth, propagated into the index, and enforced with a filter-aware index or per-domain partitions &mdash; with <code>filtered_recall</code> measured at real selectivity, not assumed.</li>
+          <li><b>Retrieval.</b> Hybrid BM25 + dense with RRF, query rewriting for multi-turn, a calibrated no-results floor, and a cross-encoder re-rank stage.</li>
+          <li><b>Assembly.</b> Stable chunk IDs, edge-weighted ordering, extractive compression, enforced citations with post-hoc entailment verification.</li>
+          <li><b>Freshness.</b> Incremental re-indexing with an SLA, effective-date filtering so superseded policies cannot answer as current, and cache invalidation keyed to the KB version (Module 6.3).</li>
+          <li><b>Evaluation.</b> Per-tenant golden sets, retrieval and generation scored separately, CI gates on thresholds, and an adversarial cross-tenant leakage suite that must return zero.</li>
+        </ol>
+        <div class="ship"><b>Non-functional targets:</b> zero cross-tenant leakage under adversarial test &middot; p95 &lt;1.5&#8239;s end-to-end &middot; recall@50 measured and monitored, not assumed &middot; every claim carries a resolvable, verified source.<br><b>Effort:</b> one quarter for a defensible first version.</div>
+      </div>
+    </div>
+
+    <div class="roi">
+      <div class="rule-label">Business &amp; daily value</div>
+      <p style="margin-top:12px"><strong>Where the money is.</strong> Support deflection and internal search pay back fastest because both have an existing measured baseline &mdash; cost per ticket, hours per week spent hunting for documents. You can put a number on the improvement without inventing a methodology, which is what makes the business case survive scrutiny.</p>
+      <p><strong>Where the risk is.</strong> The permission layer is the difference between a demo and a deployment. Retrofitting ACLs onto a working RAG system is close to a rebuild, because permissions touch ingestion, indexing, retrieval, caching, and logging simultaneously. Second only to that: missing effective dates, which turn a knowledge base into a confident source of superseded policy.</p>
+      <p><strong>What you get personally.</strong> Build a private index over your own codebase, design docs, and past decisions in week one of this phase, and use it for the rest of the track. It is the single highest-value personal tool here &mdash; and running your own retrieval daily teaches you more about chunking than any amount of reading.</p>
+    </div>
+
+    <div class="rule-label" style="margin-top:44px">Before moving to Phase 4</div>
+    <ol class="checks">
+      <li>Explain why metadata often beats a better embedding model, and name the two metadata fields whose absence causes the worst failures.</li>
+      <li>Describe the retrieval/generation chunk-size tension and two architectures that resolve rather than compromise it.</li>
+      <li>Explain why a selective pre-filter collapses recall on a graph index, and give three real fixes.</li>
+      <li>Say why RRF fuses on ranks rather than scores.</li>
+      <li>Explain why a re-ranker cannot fix bad recall, and what to measure before adding one.</li>
+      <li>Given low faithfulness with high context recall, name where the problem is and where it is not.</li>
+      <li>Justify why unanswerable questions belong in the golden set, and what breaks without them.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section-close">
+  <div class="wrap">
+    <p class="colophon">
+      GenAI Mastery Track &middot; Phase 03 of 06 &middot; Rev. 2026.08<br>
+      Next: <strong>Phase 4 &mdash; Fine-Tuning &amp; Model Adaptation.</strong> When adaptation beats retrieval, dataset engineering, the LoRA/QLoRA mathematics, quantization for serving, preference optimization, and the regression gates that make a swap safe.
+    </p>
+  </div>
+</section>
+<nav style="max-width:760px;margin:0 auto;padding:0 26px 70px;display:flex;flex-wrap:wrap;gap:18px;font-family:'IBM Plex Mono',monospace;font-size:12px"><a href="phase-2-prompt-engineering-control.html">&#8592; Phase 02: Prompt Engineering & Control</a>
+<a href="../index.html">Track map</a>
+<a href="phase-4-fine-tuning-adaptation.html">Phase 04: Fine-Tuning & Model Adaptation &#8594;</a></nav>
+
+</body>
+</html>

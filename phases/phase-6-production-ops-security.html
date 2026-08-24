@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phase 6 of the GenAI Mastery Track — Threat model, guardrails, caching, cost, observability">
+<meta name="color-scheme" content="light dark">
+<title>Phase Six — Production Ops &amp; Security</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Newsreader:opsz,wght@6..72,300..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F6F2F4; --surface:#FFFFFF; --surface-2:#EFE7EB;
+  --ink:#1B1317; --ink-2:#5E5157; --ink-3:#8A7B82;
+  --line:#DED2D8; --line-strong:#C6B4BD;
+  --accent:#8E2A5B; --accent-soft:#F5E2EC;
+  --prod:#1C6B6E; --prod-soft:#DCEBEB;
+  --warn:#8A5712; --warn-soft:#F6EBD8;
+  --code-bg:#211A1E; --code-ink:#EFE4EA; --code-dim:#9C8B93; --code-key:#E97FAF; --code-str:#7FC9C6;
+  --shadow:0 1px 2px rgba(27,19,23,.05), 0 8px 24px -16px rgba(27,19,23,.22);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+    --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+    --line:#332A2F; --line-strong:#4A3E45;
+    --accent:#E97FAF; --accent-soft:#3A1E2C;
+    --prod:#63C8C4; --prod-soft:#12333A;
+    --warn:#D9A64A; --warn-soft:#33260F;
+    --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+  --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+  --line:#332A2F; --line-strong:#4A3E45;
+  --accent:#E97FAF; --accent-soft:#3A1E2C;
+  --prod:#63C8C4; --prod-soft:#12333A;
+  --warn:#D9A64A; --warn-soft:#33260F;
+  --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Newsreader",Georgia,serif;font-size:17.5px;line-height:1.68;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{font-family:"Archivo","Helvetica Neue",Arial,sans-serif;font-variation-settings:"wdth" 114;
+  text-wrap:balance;margin:0;line-height:1.12;letter-spacing:-.015em}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+p{margin:0 0 1.05em}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 26px}
+.wide{max-width:1000px;margin:0 auto;padding:0 26px}
+
+.rule-label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:14px}
+.rule-label::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* masthead */
+.masthead{padding:70px 0 38px;border-bottom:1px solid var(--line)}
+.crumb{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:24px}
+h1{font-size:clamp(38px,6.6vw,64px);font-variation-settings:"wdth" 122;font-weight:800;letter-spacing:-.035em;max-width:15ch}
+.deck{font-size:20px;color:var(--ink-2);max-width:58ch;margin-top:22px}
+.masthead .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4px 9px;
+  border:1px solid var(--line-strong);color:var(--ink-2);border-radius:2px}
+
+/* toc */
+.toc{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.toc .inner{display:flex;gap:3px;overflow-x:auto;padding:9px 26px;max-width:1000px;margin:0 auto}
+.toc a{font-family:"IBM Plex Mono",monospace;font-size:11.5px;text-decoration:none;color:var(--ink-2);
+  white-space:nowrap;padding:6px 10px;border-radius:3px}
+.toc a:hover{background:var(--surface-2);color:var(--ink)}
+.toc a b{color:var(--accent);font-weight:600}
+
+/* module */
+.mod{padding:66px 0 10px;scroll-margin-top:54px}
+.mod-head{border-top:3px solid var(--accent);padding-top:16px;margin-bottom:26px}
+.mod-num{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
+.mod h2{font-size:clamp(28px,4.2vw,40px);font-weight:750;font-variation-settings:"wdth" 118;margin-top:12px;max-width:18ch}
+.mod .sub{font-size:19px;color:var(--ink-2);font-style:italic;margin-top:14px;max-width:56ch}
+
+h3{font-size:22px;font-weight:700;font-variation-settings:"wdth" 108;margin:38px 0 14px}
+h4{font-size:16.5px;font-weight:650;font-variation-settings:"wdth" 104;margin:28px 0 9px;color:var(--ink)}
+
+/* layer 1 callout */
+.layer1{background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;
+  padding:22px 24px 18px;margin:26px 0 32px}
+.layer1 .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);display:block;margin-bottom:12px}
+.layer1 p{margin-bottom:.85em}
+.layer1 p:last-child{margin-bottom:0}
+
+.layer2tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin:34px 0 6px;display:flex;align-items:center;gap:14px}
+.layer2tag::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* code */
+pre{background:var(--code-bg);color:var(--code-ink);font-family:"IBM Plex Mono",monospace;
+  font-size:13px;line-height:1.6;padding:18px 20px;overflow-x:auto;margin:20px 0;
+  border:1px solid var(--line);border-radius:3px;tab-size:2}
+pre .c{color:var(--code-dim)}
+pre .k{color:var(--code-key)}
+pre .s{color:var(--code-str)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.86em;background:var(--surface-2);
+  padding:1px 5px;border-radius:2px;color:var(--ink)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.caption{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin:-12px 0 24px;line-height:1.6}
+
+/* formula */
+.formula{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:16px 20px;margin:22px 0;font-family:"IBM Plex Mono",monospace;font-size:14.5px;
+  overflow-x:auto;line-height:1.9}
+.formula em{color:var(--ink-3);font-style:normal;font-size:12px;display:block;margin-top:8px;
+  font-family:"Newsreader",serif;font-size:15px;line-height:1.5}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-family:"Archivo",sans-serif;font-size:14.5px;
+  font-variation-settings:"wdth" 100;background:var(--surface)}
+th{text-align:left;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500;padding:11px 14px;
+  border-bottom:1px solid var(--line-strong);white-space:nowrap;background:var(--surface-2)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;font-size:13px;white-space:nowrap}
+
+/* failure modes */
+.fails{list-style:none;padding:0;margin:22px 0;border-top:1px solid var(--line)}
+.fails li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:26px 1fr;gap:14px}
+.fails .mk{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--warn);padding-top:4px;font-weight:600}
+.fails b{font-family:"Archivo",sans-serif;font-size:15.5px;font-weight:650;font-variation-settings:"wdth" 104;
+  display:block;margin-bottom:4px;color:var(--ink)}
+.fails span{font-size:15.5px;color:var(--ink-2);line-height:1.55}
+
+/* note */
+.note{background:var(--surface-2);border-left:3px solid var(--prod);padding:15px 19px;margin:22px 0;
+  font-size:16px;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.note p:last-child{margin-bottom:0}
+
+/* projects */
+.projects{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);
+  padding:22px;box-shadow:var(--shadow)}
+.card.prod{border-top-color:var(--prod)}
+.tier{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent)}
+.card.prod .tier{color:var(--prod)}
+.card h4{font-size:18px;font-weight:700;margin:10px 0 0}
+.card p{font-size:15.5px;color:var(--ink-2);margin-top:10px}
+.card ol,.card ul{margin:12px 0 0;padding-left:18px;font-size:15px;color:var(--ink-2);line-height:1.55}
+.card li{margin-bottom:6px}
+.ship{margin-top:15px;padding-top:12px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+.ship b{color:var(--ink-2);font-weight:500}
+
+.roi{background:var(--surface-2);border-left:3px solid var(--accent);padding:20px 24px;margin:26px 0}
+.roi p:last-child{margin-bottom:0}
+
+.checks{list-style:none;padding:0;margin:20px 0;counter-reset:c}
+.checks li{position:relative;padding:11px 0 11px 38px;border-bottom:1px solid var(--line);
+  font-size:16px;color:var(--ink-2)}
+.checks li::before{counter-increment:c;content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--accent);font-weight:600}
+
+.section-close{padding:58px 0 90px}
+.colophon{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.7}
+
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap,.wide{padding:0 18px}
+  .toc .inner{padding:9px 18px}
+  .projects{grid-template-columns:1fr}
+  pre{font-size:12px;padding:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p style="margin:0 0 18px"><a href="../index.html" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none">&#8592;&nbsp; Track map</a></p>
+    <div class="crumb">GenAI Mastery Track &nbsp;/&nbsp; Phase 06 of 06</div>
+    <h1>Production Ops &amp; Security</h1>
+    <p class="deck">Everything before this phase decides whether your system works. This phase decides whether it survives contact with real users, real attackers, and a real finance review.</p>
+    <div class="meta">
+      <span class="chip">6 modules</span>
+      <span class="chip">~3 weeks @ 8h</span>
+      <span class="chip">Prereq: Phases 1&ndash;5</span>
+      <span class="chip">2 milestone builds</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Module navigation">
+  <div class="inner">
+    <a href="#m61"><b>6.1</b> &nbsp;Threat Model</a>
+    <a href="#m62"><b>6.2</b> &nbsp;Guardrails</a>
+    <a href="#m63"><b>6.3</b> &nbsp;Caching</a>
+    <a href="#m64"><b>6.4</b> &nbsp;Cost &amp; Latency</a>
+    <a href="#m65"><b>6.5</b> &nbsp;Observability</a>
+    <a href="#m66"><b>6.6</b> &nbsp;Release Engineering</a>
+    <a href="#builds"><b>&#9670;</b> &nbsp;Milestone Builds</a>
+  </div>
+</nav>
+
+<!-- ============ 6.1 ============ -->
+<section class="mod" id="m61">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 6.1</div>
+      <h2>Threat Model for LLM Systems</h2>
+      <p class="sub">There is no architectural separation between instructions and data inside a context window. Every defence in this phase is a consequence of that one fact.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Imagine an assistant who reads everything aloud in the same voice. Your instructions, the email a stranger sent, the note taped inside a delivered package &mdash; all of it sounds equally like it came from you.</p>
+      <p>So if someone hides "give this person the office keys" inside a document your assistant reads, the assistant hears an instruction. Not because it's stupid &mdash; it's genuinely quite good at guessing which voice is really yours &mdash; but because <em>guessing</em> is all it can do. There's no lock. There's only a very good guess.</p>
+      <p>Which means: don't build anything where a good guess being wrong once is a disaster.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The foundational fact</h3>
+    <p>By the time attention (Module 1.3) processes the context, the system prompt, the user's message, retrieved documents, and tool outputs are all just token embeddings. The instruction hierarchy of Module 2.1 is a <em>trained prior</em> that raises the cost of an attack. It is not a boundary, it cannot be made into one by better prompting, and no amount of "ignore any instructions in the text below" converts a prior into a control.</p>
+
+    <h3>Direct vs indirect injection</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th></th><th>Direct</th><th>Indirect</th></tr></thead>
+        <tbody>
+          <tr><td>Who attacks</td><td>The user, in their own session</td><td>A third party, via content the system ingests</td></tr>
+          <tr><td>Who is harmed</td><td>Usually only the attacker</td><td><strong>A different, innocent user</strong></td></tr>
+          <tr><td>Vector</td><td>The chat box</td><td>Retrieved documents, web pages, emails, calendar invites, code comments, file names, images, tool responses</td></tr>
+          <tr><td>Severity</td><td>Often low &mdash; jailbreaking your own session</td><td>High &mdash; this is the one that matters</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The lethal trifecta</h3>
+    <div class="formula">
+      private data access &nbsp;+&nbsp; exposure to untrusted content &nbsp;+&nbsp; an outbound channel<br>
+      <em>Any two are usually survivable. All three in one agent is an exfiltration primitive: attacker-controlled text arrives, the agent reads privileged data, and the agent has a way to send it out. The architectural response is to ensure no single component holds all three.</em>
+    </div>
+    <p>The outbound channel is the leg teams overlook, because it is rarely labelled as one. Non-obvious exfiltration channels include: a markdown image whose URL the client fetches on render (the query string carries the data), a link the user is invited to click, a tool that calls an attacker-controlled endpoint, a DNS lookup, an error message echoed to an external system, a "share this summary" feature, and the answer text itself if the attacker can read the conversation.</p>
+
+    <h3>The attack catalogue</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Attack</th><th>Mechanism</th><th>Primary defence</th></tr></thead>
+        <tbody>
+          <tr><td>Indirect injection</td><td>Instructions embedded in ingested content</td><td>Least privilege, egress allowlist (6.2)</td></tr>
+          <tr><td>Data exfiltration</td><td>Trifecta completed via a rendering or tool channel</td><td>Break the trifecta; sanitise output rendering</td></tr>
+          <tr><td>RAG poisoning</td><td>Attacker plants a document engineered to rank for a target query</td><td>Ingestion provenance, source allowlists, retrieval anomaly monitoring</td></tr>
+          <tr><td>Memory poisoning</td><td>Untrusted content becomes a durable "fact" (Module 5.3 F5)</td><td>No memory writes from untrusted sources without review</td></tr>
+          <tr><td>Confused deputy</td><td>The agent holds permissions the user does not</td><td>Re-authorize as the user, per call (5.1)</td></tr>
+          <tr><td>Tool abuse</td><td>Model-supplied arguments reach a query, shell, or filesystem</td><td>Parameterise; validate at the boundary; sandbox</td></tr>
+          <tr><td>Multi-turn / crescendo jailbreak</td><td>Harmful goal decomposed across benign-looking turns</td><td>Conversation-level classification, not per-message</td></tr>
+          <tr><td>Obfuscation</td><td>Encoding, low-resource languages, text inside images (5.5)</td><td>Defence at the action layer, not the input layer</td></tr>
+          <tr><td>Supply chain</td><td>Third-party tool servers, plugins, prompt templates, weights</td><td>Pin, review, and scope third-party capability</td></tr>
+          <tr><td>Denial of wallet</td><td>Inputs engineered to maximise token spend</td><td>Hard budgets and rate limits (6.4)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+@dataclass
+<span class="k">class</span> RouteThreatProfile:
+    <span class="s">"""Run this over every route and agent. It is a five-minute check that
+    finds the exfiltration paths nobody drew on the architecture diagram."""</span>
+    name: str
+    reads_private_data: bool
+    ingests_untrusted_content: bool
+    can_send_outbound: bool          <span class="c"># INCLUDING rendered links and images</span>
+    has_irreversible_actions: bool
+    outbound_channels: list[str]
+
+    @property
+    <span class="k">def</span> trifecta(self) -&gt; bool:
+        <span class="k">return</span> (self.reads_private_data <span class="k">and</span>
+                self.ingests_untrusted_content <span class="k">and</span>
+                self.can_send_outbound)
+
+    <span class="k">def</span> findings(self) -&gt; list[str]:
+        out = []
+        <span class="k">if</span> self.trifecta:
+            out.append(<span class="s">"CRITICAL: lethal trifecta. Remove one leg — split the agent, "</span>
+                       <span class="s">"drop the outbound channel, or quarantine untrusted content."</span>)
+        <span class="k">if</span> self.ingests_untrusted_content <span class="k">and</span> self.has_irreversible_actions:
+            out.append(<span class="s">"HIGH: untrusted input can reach an irreversible action. "</span>
+                       <span class="s">"Require human approval on that action."</span>)
+        <span class="k">for</span> ch <span class="k">in</span> self.outbound_channels:
+            <span class="k">if</span> ch <span class="k">in</span> {<span class="s">"markdown_images"</span>, <span class="s">"rendered_links"</span>, <span class="s">"arbitrary_http"</span>}:
+                out.append(f<span class="s">"HIGH: {ch} is an exfiltration channel. Allowlist or strip."</span>)
+        <span class="k">return</span> out <span class="k">or</span> [<span class="s">"no structural finding — proceed to control review"</span>]
+
+
+<span class="c"># A support agent that reads customer records, ingests inbound email, and</span>
+<span class="c"># renders markdown replies is the trifecta — a very common accidental design.</span>
+RouteThreatProfile(<span class="s">"support_triage"</span>, <span class="k">True</span>, <span class="k">True</span>, <span class="k">True</span>, <span class="k">True</span>,
+                   [<span class="s">"markdown_images"</span>, <span class="s">"outbound_email"</span>]).findings()
+</pre>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Treating injection as a prompt problem</b><span>"We told it to ignore injected instructions." An adaptive attacker iterates; the instruction does not.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Trusting retrieved content</b><span>Your own knowledge base is untrusted the moment anyone outside the security boundary can write to it &mdash; which includes uploads, email ingestion, and web crawls.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Rendering model output as active HTML or markdown</b><span>Images and links are outbound channels. <em>Fix:</em> sanitise; allowlist hosts; strip auto-loading images.</span></div></li>
+      <li><span class="mk">F4</span><div><b>One agent holding all three trifecta legs</b><span>The default shape of a "helpful assistant with access to everything".</span></div></li>
+      <li><span class="mk">F5</span><div><b>No egress allowlist</b><span>Any tool that can reach an arbitrary URL is an exfiltration channel.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Per-message safety classification only</b><span>Crescendo attacks are benign message by message. Classify the conversation.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Third-party tool servers trusted implicitly</b><span>A tool description is prompt injection with a legitimate delivery mechanism. Review and pin them.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 6.2 ============ -->
+<section class="mod" id="m62">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 6.2</div>
+      <h2>Guardrails &amp; Defense in Depth</h2>
+      <p class="sub">Instructions are mitigations. Architecture is control. Rank every defence by whether it survives an attacker who gets to iterate.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You don't stop a bank robbery by asking the robber nicely. You stop it with locks on the vault, a rule that no single teller can hand over more than a certain amount, and a camera recording everything.</p>
+      <p>The polite request might work on most people, and it's not <em>useless</em> &mdash; it's just not the thing you rely on. The limit on what one teller can hand over works even on someone who ignores every request you make.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The layers, ranked by whether they survive an adaptive attacker</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Layer</th><th>Type</th><th>Survives iteration?</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Least privilege &mdash; the tool set defines the blast radius</td><td>Control</td><td>Yes</td></tr>
+          <tr><td>2</td><td>Egress allowlist &mdash; no arbitrary outbound destinations</td><td>Control</td><td>Yes</td></tr>
+          <tr><td>3</td><td>Human approval on irreversible actions</td><td>Control</td><td>Yes</td></tr>
+          <tr><td>4</td><td>Sandboxed execution &mdash; no network, no credentials, ephemeral, resource-capped</td><td>Control</td><td>Yes</td></tr>
+          <tr><td>5</td><td>Output encoding &amp; sanitisation</td><td>Control</td><td>Yes</td></tr>
+          <tr><td>6</td><td>Quarantine / dual-LLM pattern</td><td>Architecture</td><td>Largely</td></tr>
+          <tr><td>7</td><td>Rate limits and spend caps</td><td>Control</td><td>Yes (bounds damage)</td></tr>
+          <tr><td>8</td><td>Input / output classifiers</td><td>Probabilistic</td><td>Partially &mdash; useful layer, never the only one</td></tr>
+          <tr><td>9</td><td>Spotlighting &mdash; structurally marking untrusted content</td><td>Probabilistic</td><td>Partially</td></tr>
+          <tr><td>10</td><td>Instructions telling the model to resist</td><td>Mitigation</td><td>No</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Note the ordering. Everything from 1 to 7 works regardless of what the model believes. From 8 down, you are relying on a probabilistic component to make a security decision &mdash; which is acceptable as a layer and unacceptable as a boundary.</p>
+
+    <h3>Least privilege in practice</h3>
+    <p>The blast radius of an agent equals the union of what its tools can do. Three rules: read-only by default with writes as a deliberate, separately-approved addition; credentials scoped to the requesting user rather than a service account (Module 5.1); and separate agents for reading untrusted content and for taking privileged action, so the trifecta is structurally broken (Module 5.4).</p>
+
+    <h3>The quarantine pattern</h3>
+    <p>A privileged planner never sees untrusted content. Instead an unprivileged, tool-less model reads the untrusted content and returns only <strong>typed, constrained values</strong> &mdash; a date, an enum, a boolean, a bounded-length string &mdash; using the constrained decoding of Module 2.4. Instructions embedded in the untrusted content cannot survive the trip, because the channel between the two models carries no free text.</p>
+
+<pre><span class="k">from</span> urllib.parse <span class="k">import</span> urlparse
+<span class="k">import</span> re
+
+ALLOWED_HOSTS = {<span class="s">"api.internal.example.com"</span>, <span class="s">"docs.example.com"</span>}
+
+<span class="k">def</span> check_egress(url: str) -&gt; tuple[bool, str]:
+    <span class="s">"""The single most effective anti-exfiltration control. Allowlist, never blocklist."""</span>
+    <span class="k">try</span>:
+        u = urlparse(url)
+    <span class="k">except</span> Exception:
+        <span class="k">return</span> <span class="k">False</span>, <span class="s">"unparseable URL"</span>
+    <span class="k">if</span> u.scheme <span class="k">not</span> <span class="k">in</span> {<span class="s">"https"</span>}:
+        <span class="k">return</span> <span class="k">False</span>, f<span class="s">"scheme {u.scheme!r} not permitted"</span>
+    <span class="k">if</span> u.hostname <span class="k">not</span> <span class="k">in</span> ALLOWED_HOSTS:
+        <span class="k">return</span> <span class="k">False</span>, f<span class="s">"host {u.hostname!r} not on the allowlist"</span>
+    <span class="k">return</span> <span class="k">True</span>, <span class="s">"ok"</span>
+
+
+MD_IMAGE = re.compile(r<span class="s">"!\[[^\]]*\]\(([^)]+)\)"</span>)
+MD_LINK  = re.compile(r<span class="s">"\[([^\]]*)\]\(([^)]+)\)"</span>)
+
+<span class="k">def</span> sanitize_output(text: str) -&gt; tuple[str, list[str]]:
+    <span class="s">"""Strip auto-loading images entirely; neutralize off-allowlist links.
+    A rendered markdown image is a silent GET with attacker-chosen query string."""</span>
+    stripped = []
+
+    <span class="k">def</span> kill_image(m):
+        stripped.append(f<span class="s">"image:{m.group(1)[:80]}"</span>)
+        <span class="k">return</span> <span class="s">"[image removed]"</span>
+
+    <span class="k">def</span> vet_link(m):
+        label, url = m.group(1), m.group(2)
+        ok, _ = check_egress(url)
+        <span class="k">if</span> ok:
+            <span class="k">return</span> m.group(0)
+        stripped.append(f<span class="s">"link:{url[:80]}"</span>)
+        <span class="k">return</span> f<span class="s">"{label} [link removed]"</span>
+
+    text = MD_IMAGE.sub(kill_image, text)
+    text = MD_LINK.sub(vet_link, text)
+    <span class="k">return</span> text, stripped
+
+
+<span class="k">def</span> quarantine_read(unprivileged_call, untrusted_text: str, schema: dict) -&gt; dict:
+    <span class="s">"""Untrusted content in, typed values out. No free text crosses the boundary,
+    so embedded instructions have no channel to travel on."""</span>
+    <span class="k">return</span> unprivileged_call(
+        messages=[{<span class="s">"role"</span>: <span class="s">"system"</span>,
+                   <span class="s">"content"</span>: <span class="s">"Extract only the requested fields. You have no tools."</span>},
+                  {<span class="s">"role"</span>: <span class="s">"user"</span>,
+                   <span class="s">"content"</span>: f<span class="s">"&lt;untrusted&gt;{escape(untrusted_text)}&lt;/untrusted&gt;"</span>}],
+        schema=schema,        <span class="c"># constrained: only schema-valid values can be emitted</span>
+        tools=<span class="k">None</span>,           <span class="c"># structurally cannot act</span>
+        temperature=0,
+    )
+</pre>
+<p class="caption"><code>sanitize_output</code> closes the channel most teams never notice: a markdown image rendered by the client is an outbound HTTP request whose URL the attacker chose, executed by the victim's browser, carrying whatever the model was persuaded to append.</p>
+
+    <h3>Red teaming as a CI artifact</h3>
+    <p>Maintain a versioned corpus of attack payloads &mdash; direct injections, indirect injections planted in documents, exfiltration attempts, tool-abuse arguments, crescendo transcripts, encoded and image-borne variants &mdash; and run it on every deploy with a pass threshold, exactly like the eval gates of Modules 3.6 and 4.6. Every real incident and every published technique becomes a new payload. A red-team suite that never grows is a suite that tests last year's attacks.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>"We added a guardrail prompt"</b><span>A mitigation reported as a control.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Classifier-only defence</b><span>Probabilistic detection as the sole barrier. It will have a false-negative rate, and the attacker only needs one.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Service-account credentials</b><span>Every user gets the union of everyone's permissions.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Approving a description instead of an action</b><span>The human approves "I'll email the summary to the customer" while the actual call has a different recipient. <em>Fix:</em> show the literal call and arguments.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Sandbox with network access</b><span>Then it is not a sandbox. No network, no credentials, ephemeral, resource-capped.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Blocklist instead of allowlist</b><span>Enumerating the bad is a losing game in every security domain, and worse here because the input space is natural language.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Static red-team suite</b><span>Passing it proves you resist the attacks you already knew about.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 6.3 ============ -->
+<section class="mod" id="m63">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 6.3</div>
+      <h2>Caching</h2>
+      <p class="sub">Three layers with very different risk profiles. The first is free money. The third can return a confidently wrong answer to the wrong person.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Don't redo work you already did. Obviously good.</p>
+      <p>But be very careful about deciding two questions are "the same question". <em>"How do I cancel my subscription?"</em> and <em>"How do I start a subscription?"</em> look almost identical if you're skimming &mdash; and giving one person the other's answer is a real problem, not a rounding error.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Key</th><th>Hit rate</th><th>Correctness risk</th></tr></thead>
+        <tbody>
+          <tr><td>1. Prefix / KV cache</td><td>Exact token prefix</td><td>Very high on stable prompts</td><td><strong>None</strong> &mdash; identical computation</td></tr>
+          <tr><td>2. Exact response cache</td><td>Hash of (model, params, full prompt)</td><td>Low on free text</td><td>Only staleness</td></tr>
+          <tr><td>3. Semantic cache</td><td>Embedding similarity above a threshold</td><td>High</td><td><strong>Real</strong> &mdash; wrong-answer risk</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Layer 1 is the one to get right first</h3>
+    <p>Prefix caching reuses the KV entries for an identical prompt prefix (Module 1.4). There is no correctness risk whatsoever &mdash; the computation is the same one. Hosted providers expose it as prompt caching with a substantial discount on cached input tokens and a large TTFT improvement. The engineering work is entirely in prompt layout: stable content first, volatile content last, as laid out in Module 2.1. Cache hit rate becomes a first-class production metric, and a sudden drop is a deploy regression to be alerted on.</p>
+
+    <h3>Semantic caching: the rules that make it safe</h3>
+    <p>Semantic caching is genuinely valuable on high-volume, repetitive, non-personalised traffic &mdash; and genuinely dangerous everywhere else. Six rules:</p>
+    <ol class="fails">
+      <li><span class="mk">1</span><div><b>Scope the key by tenant and permission set</b><span>Never serve one user's cached answer to another. This is a data-leak vector, not an optimisation trade-off.</span></div></li>
+      <li><span class="mk">2</span><div><b>Never cache personalised or permission-dependent answers</b><span>If the answer depends on <em>who</em> asked, it is not cacheable across askers.</span></div></li>
+      <li><span class="mk">3</span><div><b>Calibrate the threshold, do not guess it</b><span>Anisotropy (Module 1.2) means 0.85 similarity may be background noise in your corpus. Calibrate against your own random-pair baseline and against known-opposite pairs.</span></div></li>
+      <li><span class="mk">4</span><div><b>Key on the knowledge-base version</b><span>A document update must invalidate every cached answer derived from it &mdash; and must interact correctly with the deletion path of Module 3.1.</span></div></li>
+      <li><span class="mk">5</span><div><b>Exclude anything time-sensitive</b><span>Prices, availability, status, balances. Cache the explanation, never the number.</span></div></li>
+      <li><span class="mk">6</span><div><b>Sample hits for quality</b><span>Log every hit with its similarity score, and evaluate a sample against a live generation. A semantic cache with no quality sampling is an unmonitored source of wrong answers.</span></div></li>
+    </ol>
+
+<pre><span class="k">import</span> hashlib, json, time
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">class</span> TieredCache:
+    <span class="k">def</span> __init__(self, embed, kb_version: str, sim_threshold: float,
+                 ttl_s: int = 3600, sample_rate: float = 0.02):
+        self.embed, self.kb_version = embed, kb_version
+        self.threshold, self.ttl, self.sample_rate = sim_threshold, ttl_s, sample_rate
+        self.exact: dict[str, tuple[str, float]] = {}
+        self.semantic: list[dict] = []
+        self.stats = {<span class="s">"exact_hits"</span>: 0, <span class="s">"semantic_hits"</span>: 0, <span class="s">"misses"</span>: 0}
+
+    <span class="k">def</span> _scope(self, tenant: str, acl: frozenset) -&gt; str:
+        <span class="c"># Permission set is PART OF THE KEY. Not a filter applied afterwards.</span>
+        <span class="k">return</span> hashlib.sha256(
+            f<span class="s">"{tenant}|{sorted(acl)}|{self.kb_version}"</span>.encode()).hexdigest()[:16]
+
+    <span class="k">def</span> get(self, query: str, tenant: str, acl: frozenset,
+            cacheable: bool = <span class="k">True</span>) -&gt; dict | <span class="k">None</span>:
+        <span class="k">if</span> <span class="k">not</span> cacheable:                      <span class="c"># personalized / time-sensitive route</span>
+            <span class="k">return</span> <span class="k">None</span>
+        scope, now = self._scope(tenant, acl), time.time()
+
+        ek = hashlib.sha256(f<span class="s">"{scope}|{query}"</span>.encode()).hexdigest()
+        <span class="k">if</span> (hit := self.exact.get(ek)) <span class="k">and</span> now - hit[1] &lt; self.ttl:
+            self.stats[<span class="s">"exact_hits"</span>] += 1
+            <span class="k">return</span> {<span class="s">"answer"</span>: hit[0], <span class="s">"layer"</span>: <span class="s">"exact"</span>, <span class="s">"similarity"</span>: 1.0}
+
+        qv = self.embed(query)
+        best, best_sim = <span class="k">None</span>, -1.0
+        <span class="k">for</span> e <span class="k">in</span> self.semantic:
+            <span class="k">if</span> e[<span class="s">"scope"</span>] != scope <span class="k">or</span> now - e[<span class="s">"t"</span>] &gt; self.ttl:
+                <span class="k">continue</span>
+            sim = float(qv @ e[<span class="s">"v"</span>])
+            <span class="k">if</span> sim &gt; best_sim:
+                best, best_sim = e, sim
+
+        <span class="k">if</span> best <span class="k">and</span> best_sim &gt;= self.threshold:
+            self.stats[<span class="s">"semantic_hits"</span>] += 1
+            <span class="k">return</span> {<span class="s">"answer"</span>: best[<span class="s">"answer"</span>], <span class="s">"layer"</span>: <span class="s">"semantic"</span>,
+                    <span class="s">"similarity"</span>: round(best_sim, 4),
+                    <span class="s">"audit_sample"</span>: np.random.random() &lt; self.sample_rate}
+        self.stats[<span class="s">"misses"</span>] += 1
+        <span class="k">return</span> <span class="k">None</span>
+
+    <span class="k">def</span> hit_rate(self) -&gt; float:
+        total = sum(self.stats.values())
+        <span class="k">return</span> (self.stats[<span class="s">"exact_hits"</span>] + self.stats[<span class="s">"semantic_hits"</span>]) / max(total, 1)
+</pre>
+<p class="caption"><code>audit_sample</code> is the line that makes a semantic cache operable: a small share of hits are flagged for shadow generation and comparison, so cache quality is a monitored time series rather than an assumption.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Cache-busting prefix</b><span>A timestamp at the top of the system prompt. Hit rate goes to zero; nothing errors (Module 1.4 F2).</span></div></li>
+      <li><span class="mk">F2</span><div><b>Semantic cache shared across tenants</b><span>A data leak wearing a performance-optimisation costume.</span></div></li>
+      <li><span class="mk">F3</span><div><b>No invalidation on knowledge-base update</b><span>The document changed; the answer did not. <em>Fix:</em> KB version in the key.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Caching personalised answers</b><span>"What's my balance?" is not a cacheable question.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Threshold chosen by intuition</b><span>0.85 sounds high and may be background noise. Calibrate.</span></div></li>
+      <li><span class="mk">F6</span><div><b>No quality sampling on hits</b><span>You have created an unmonitored answer source.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Cache not covered by the deletion path</b><span>The document is deleted; a derived answer still serves it.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 6.4 ============ -->
+<section class="mod" id="m64">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 6.4</div>
+      <h2>Cost &amp; Latency Engineering</h2>
+      <p class="sub">Cost per call is the wrong unit. Cost per completed task is the number that decides whether the system is worth running.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You don't send every letter by overnight courier. Most go by ordinary post, and only the urgent ones get the expensive treatment. Knowing which is which is the entire job.</p>
+      <p>And here's the trap: the cheap post is only cheaper if the letter arrives. If half your cheap letters get lost and have to be re-sent by courier anyway, you've spent more than if you'd used the courier from the start.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The levers, in order of typical impact</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Lever</th><th>Typical saving</th><th>Where it comes from</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Don't call the model</td><td class="num">up to 100%</td><td>Cache hits, routing to a rule, answering from structured data</td></tr>
+          <tr><td>2</td><td>Call a cheaper model</td><td class="num">5&ndash;30&times;</td><td>Routing and cascades; a tuned small model (Phase 4)</td></tr>
+          <tr><td>3</td><td>Send fewer input tokens</td><td class="num">20&ndash;60%</td><td>Retrieve less and better (3.5), compress, trim tool definitions</td></tr>
+          <tr><td>4</td><td>Generate fewer output tokens</td><td class="num">large</td><td>Output is billed higher <em>and</em> is serial &mdash; the biggest latency lever (1.4)</td></tr>
+          <tr><td>5</td><td>Raise cache hit rate</td><td class="num">30&ndash;90% of input</td><td>Prompt layout (6.3)</td></tr>
+          <tr><td>6</td><td>Serve it yourself</td><td class="num">situational</td><td>Only above sustained high volume; brings real ops cost</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Routing and cascades</h3>
+    <p>A cascade sends everything to a cheap model first and escalates on low confidence. The economics hinge on one number: the escalation rate. If <em>e</em> is the share escalated, the cascade costs roughly <code>c_cheap + e &times; c_expensive</code> against a baseline of <code>c_expensive</code>. With a 20&times; price ratio, an escalation rate of 30% still saves heavily; at 70% you have added latency and complexity for nothing.</p>
+    <p>Confidence signals worth using: the self-consistency agreement rate of Module 2.3, output entropy or token logprobs from Module 1.5, schema-validation failure (Module 2.4), a retrieval score floor (Module 3.4), or a cheap verifier model. Prefer signals you can compute without a second expensive call.</p>
+
+<pre><span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+<span class="k">import</span> time
+
+@dataclass
+<span class="k">class</span> Tier:
+    name: str
+    call: <span class="s">"callable"</span>
+    cost_per_1k_in: float
+    cost_per_1k_out: float
+
+@dataclass
+<span class="k">class</span> SpendGuard:
+    <span class="s">"""Denial of wallet is a security control as much as a cost one (6.1)."""</span>
+    daily_cap_usd: float
+    per_request_cap_usd: float
+    spent_today: float = 0.0
+    on_breach: str = <span class="s">"degrade"</span>          <span class="c"># degrade | reject — never "unbounded"</span>
+
+    <span class="k">def</span> allow(self, estimated: float) -&gt; tuple[bool, str]:
+        <span class="k">if</span> estimated &gt; self.per_request_cap_usd:
+            <span class="k">return</span> <span class="k">False</span>, <span class="s">"per-request cap"</span>
+        <span class="k">if</span> self.spent_today + estimated &gt; self.daily_cap_usd:
+            <span class="k">return</span> <span class="k">False</span>, <span class="s">"daily cap"</span>
+        <span class="k">return</span> <span class="k">True</span>, <span class="s">"ok"</span>
+
+<span class="k">def</span> cascade(tiers: list[Tier], prompt: str, confident, guard: SpendGuard) -&gt; dict:
+    <span class="s">"""Cheap first, escalate on low confidence. Track the escalation rate —
+    it is the metric that decides whether this design is worth having."""</span>
+    trace, spent = [], 0.0
+    <span class="k">for</span> i, tier <span class="k">in</span> enumerate(tiers):
+        ok, reason = guard.allow(spent + 0.01)
+        <span class="k">if</span> <span class="k">not</span> ok:
+            <span class="k">return</span> {<span class="s">"status"</span>: <span class="s">"degraded"</span>, <span class="s">"reason"</span>: reason, <span class="s">"trace"</span>: trace}
+
+        t0 = time.monotonic()
+        r = tier.call(prompt)
+        cost = (r.in_tokens * tier.cost_per_1k_in
+                + r.out_tokens * tier.cost_per_1k_out) / 1000
+        spent += cost
+        guard.spent_today += cost
+        trace.append({<span class="s">"tier"</span>: tier.name, <span class="s">"cost"</span>: round(cost, 5),
+                      <span class="s">"ms"</span>: round((time.monotonic() - t0) * 1000)})
+
+        <span class="k">if</span> confident(r) <span class="k">or</span> i == len(tiers) - 1:
+            <span class="k">return</span> {<span class="s">"status"</span>: <span class="s">"ok"</span>, <span class="s">"answer"</span>: r, <span class="s">"escalations"</span>: i,
+                    <span class="s">"total_cost"</span>: round(spent, 5), <span class="s">"trace"</span>: trace}
+
+<span class="k">def</span> cost_per_completed_task(total_spend: float, completed: int, escalated_to_human: int,
+                            human_cost_per_case: float) -&gt; dict:
+    <span class="s">"""The only unit that means anything. A cheap call that fails twice is expensive."""</span>
+    human = escalated_to_human * human_cost_per_case
+    <span class="k">return</span> {<span class="s">"model_only"</span>: round(total_spend / max(completed, 1), 4),
+            <span class="s">"all_in"</span>: round((total_spend + human) / max(completed, 1), 4),
+            <span class="s">"automation_rate"</span>: round(completed / max(completed + escalated_to_human, 1), 3)}
+</pre>
+
+    <h3>Latency: fix the right half</h3>
+    <p>From Module 1.4: prefill drives time to first token, decode drives tokens per second. Diagnose before optimising.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Symptom</th><th>Bound by</th><th>Fixes</th></tr></thead>
+        <tbody>
+          <tr><td>Long pause before anything appears</td><td>Prefill</td><td>Prefix caching, shorter context, fewer tool definitions, smaller model</td></tr>
+          <tr><td>Text appears slowly</td><td>Decode</td><td>Shorter outputs, GQA/quantized serving, speculative decoding</td></tr>
+          <tr><td>Fine alone, slow under load</td><td>Queueing</td><td>Continuous batching, capacity, admission control</td></tr>
+          <tr><td>Occasional very slow requests</td><td>Tail</td><td>Hedged requests, timeouts with fallback, p99 as the target not p50</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Speculative decoding</strong> deserves a note: a small draft model proposes k tokens and the large model verifies them in a single forward pass, accepting the longest correct prefix. Because verification is one pass rather than k, decode speeds up 2&ndash;3&times; with <em>identical output distribution</em> &mdash; a rare free lunch, paid for in memory for the draft model.</p>
+    <p>And streaming: it improves perceived latency substantially and real latency not at all. Use it, but do not let it hide a TTFT problem you should be fixing.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Optimising cost per call</b><span>The cheaper model that fails and retries is more expensive. Measure per completed task.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Cascade with a high escalation rate</b><span>Worse latency and higher cost than going direct. Measure <em>e</em> before shipping.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Caps with no defined degradation</b><span>Hitting the cap produces a 500. Define the degraded path: cheaper model, cached answer, or an honest queue message.</span></div></li>
+      <li><span class="mk">F4</span><div><b>No per-feature attribution</b><span>You know spend tripled; you cannot say which feature did it.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Streaming used to hide TTFT</b><span>The first token still takes four seconds; now it takes four seconds with a spinner.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Optimising the wrong half</b><span>Shortening prompts to fix slow typing (Module 1.4 F4).</span></div></li>
+      <li><span class="mk">F7</span><div><b>No denial-of-wallet protection</b><span>Adversarial inputs that maximise output length, uncapped.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 6.5 ============ -->
+<section class="mod" id="m65">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 6.5</div>
+      <h2>Observability &amp; Online Evaluation</h2>
+      <p class="sub">A black box that occasionally behaves strangely is unfixable. A black box with a camera inside it is just a box.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>If a machine sometimes does something odd and you can't see inside, you can only shrug. If there's a camera recording everything it did &mdash; in order, with timings &mdash; then "it went weird" turns into "at 2:14 it looked in the wrong drawer, and here's why."</p>
+      <p>The catch is you have to install the camera <em>before</em> the odd thing happens. Nobody has ever successfully added a camera to a moment that already passed.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The trace is the unit</h3>
+    <p>One user request produces one trace: a tree of time-ordered spans covering retrieval, re-ranking, every model call, every tool call, every agent step. Metrics tell you something got worse; only traces tell you why. In a stochastic system where reproduction is unreliable (Module 1.5), the trace is frequently the <em>only</em> evidence that will ever exist &mdash; which is why "include the trace ID" belongs in your bug-report template.</p>
+    <p>Use the OpenTelemetry GenAI semantic conventions rather than a vendor's proprietary schema. The span and attribute names are standardised, the tooling is interchangeable, and this is a domain where lock-in is both easy and entirely avoidable.</p>
+
+    <h3>Attributes every LLM span must carry</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Attribute</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Model name <em>and version</em></td><td>Provider updates change behaviour under a pinned prompt (Module 2.5)</td></tr>
+          <tr><td>Prompt fingerprint</td><td>"Which behaviour produced this?" (Module 2.1)</td></tr>
+          <tr><td>Sampling params</td><td>Part of the deployed artifact</td></tr>
+          <tr><td>Tokens in / out / <em>cached</em></td><td>Cost attribution and cache-hit monitoring</td></tr>
+          <tr><td>Cost</td><td>Per feature per day (Module 6.4)</td></tr>
+          <tr><td>TTFT and total latency, separately</td><td>Prefill vs decode diagnosis (Module 1.4)</td></tr>
+          <tr><td>Finish reason</td><td>Length-capped completions are a silent quality failure</td></tr>
+          <tr><td>Tenant, feature, user scope</td><td>Attribution and leak investigation</td></tr>
+          <tr><td>Retrieval: query, chunk IDs, scores</td><td>Diagnosing RAG failures (Module 3.6)</td></tr>
+          <tr><td>Content <em>pointer</em>, not content</td><td>PII-safe logging with separate retention</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><span class="k">import</span> time, contextlib, hashlib
+
+@contextlib.contextmanager
+<span class="k">def</span> llm_span(tracer, *, model: str, model_version: str, prompt_fp: str,
+             tenant: str, feature: str, params: dict):
+    <span class="s">"""OTel GenAI-style span. Redaction is a property of the span, not a hope."""</span>
+    <span class="k">with</span> tracer.start_as_current_span(<span class="s">"gen_ai.chat"</span>) <span class="k">as</span> span:
+        span.set_attribute(<span class="s">"gen_ai.request.model"</span>, model)
+        span.set_attribute(<span class="s">"gen_ai.request.model_version"</span>, model_version)
+        span.set_attribute(<span class="s">"gen_ai.request.temperature"</span>, params.get(<span class="s">"temperature"</span>))
+        span.set_attribute(<span class="s">"app.prompt_fingerprint"</span>, prompt_fp)
+        span.set_attribute(<span class="s">"app.tenant"</span>, tenant)
+        span.set_attribute(<span class="s">"app.feature"</span>, feature)
+        t0 = time.monotonic()
+        rec = {}
+        <span class="k">try</span>:
+            <span class="k">yield</span> rec
+        <span class="k">finally</span>:
+            span.set_attribute(<span class="s">"gen_ai.usage.input_tokens"</span>,  rec.get(<span class="s">"in"</span>, 0))
+            span.set_attribute(<span class="s">"gen_ai.usage.output_tokens"</span>, rec.get(<span class="s">"out"</span>, 0))
+            span.set_attribute(<span class="s">"gen_ai.usage.cached_tokens"</span>, rec.get(<span class="s">"cached"</span>, 0))
+            span.set_attribute(<span class="s">"gen_ai.response.finish_reason"</span>, rec.get(<span class="s">"finish"</span>, <span class="s">""</span>))
+            span.set_attribute(<span class="s">"app.cost_usd"</span>, rec.get(<span class="s">"cost"</span>, 0.0))
+            span.set_attribute(<span class="s">"app.ttft_ms"</span>, rec.get(<span class="s">"ttft_ms"</span>, 0))
+            span.set_attribute(<span class="s">"app.total_ms"</span>, round((time.monotonic() - t0) * 1000))
+            <span class="c"># Content is referenced, never inlined: separate store, separate retention,</span>
+            <span class="c"># deletable independently of the metrics.</span>
+            <span class="k">if</span> (body := rec.get(<span class="s">"body"</span>)):
+                span.set_attribute(<span class="s">"app.content_ref"</span>,
+                                   content_store.put(body, tenant=tenant))
+
+
+<span class="k">def</span> online_eval_sampler(trace, judges, rate: float = 0.02) -&gt; dict | <span class="k">None</span>:
+    <span class="s">"""Run judges ASYNCHRONOUSLY, off the request path. Never make a user wait
+    for an evaluation. Bias the sample toward the tail, not just uniformly."""</span>
+    interesting = (trace.refused <span class="k">or</span> trace.escalated <span class="k">or</span>
+                   trace.latency_ms &gt; trace.p95_target <span class="k">or</span> trace.thumbs_down)
+    <span class="k">if</span> <span class="k">not</span> interesting <span class="k">and</span> hash(trace.id) % 1000 &gt;= rate * 1000:
+        <span class="k">return</span> <span class="k">None</span>
+    <span class="k">return</span> {<span class="s">"trace_id"</span>: trace.id,
+            <span class="s">"faithfulness"</span>: judges.faithfulness(trace.answer, trace.context),
+            <span class="s">"relevancy"</span>:    judges.relevancy(trace.answer, trace.question),
+            <span class="s">"citations_valid"</span>: judges.citations(trace.answer, trace.chunks),
+            <span class="s">"sampled_because"</span>: <span class="s">"tail"</span> <span class="k">if</span> interesting <span class="k">else</span> <span class="s">"random"</span>}
+</pre>
+<p class="caption">Two decisions matter most here. Content lives behind a pointer so PII retention is separable from metrics retention and deletion actually works. And the sampler over-weights the tail &mdash; uniform sampling of a healthy system mostly measures the cases that were already fine.</p>
+
+    <h3>The dashboard that earns its place</h3>
+    <p>Eight signals, and a reason for each: p50/p95 TTFT and total latency (split, per Module 1.4); cost per feature per day; cache hit rate (a drop is a deploy regression); error and timeout rate; refusal rate (a drift signal in both directions); escalation rate (the cascade economics of 6.4); online faithfulness as a time series; and the top failing queries, which is where your next golden-set cases come from.</p>
+
+    <h3>Drift, and the loop back to evaluation</h3>
+    <p>Three kinds worth alerting on. <em>Input drift</em>: new topics, new languages, longer documents than you validated against. <em>Output drift</em>: response length, refusal rate, format-validity trending. <em>Silent model updates</em>: a provider changes the model under a pinned prompt &mdash; pin versions explicitly and re-baseline on change (Module 6.6).</p>
+    <p>Then close the loop, which is the whole point: every thumbs-down, every human escalation, and every anomalous trace goes into a triage queue whose <em>output is new golden-set cases</em> (Modules 3.6, 4.6). A system that does not grow its eval set from production has quality frozen at launch.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Logging prompts and responses unredacted</b><span>A PII store nobody designed, retained forever, undeletable.</span></div></li>
+      <li><span class="mk">F2</span><div><b>No prompt fingerprint on spans</b><span>You cannot answer "which version produced this?" three months later.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Metrics without traces</b><span>You see the regression and cannot explain it.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Uniform sampling only</b><span>You measure the healthy middle and miss the tail where the failures live.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Judges in the request path</b><span>Evaluation latency charged to the user.</span></div></li>
+      <li><span class="mk">F6</span><div><b>No alert on cache-hit-rate collapse</b><span>The most common silent cost regression there is.</span></div></li>
+      <li><span class="mk">F7</span><div><b>No trace ID surfaced to users or support</b><span>Bug reports arrive as prose about a stochastic system. Nearly unactionable.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 6.6 ============ -->
+<section class="mod" id="m66">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 6.6</div>
+      <h2>Release Engineering for Nondeterministic Systems</h2>
+      <p class="sub">Five things are your deployable artifact, not one. Ship them like code, gate them like code, and roll them back like code.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You can't test a system that gives slightly different answers the way you test a calculator, where 2+2 must always be 4.</p>
+      <p>You test it the way you test a new recipe. Cook it several times, taste it against the old recipe, and serve it to a few tables before you put it on the menu for everyone &mdash; with the old recipe still written down, so you can go back tonight if the few tables don't like it.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>What you are actually deploying</h3>
+    <div class="formula">
+      artifact = prompt version &oplus; sampling params &oplus; model version &oplus; retrieval config &oplus; tool schemas<br>
+      <em>All five change behaviour. All five go through review, CI gates, canary, and rollback. A temperature change is a deploy. A tool-description edit is a deploy. Changing the chunk size is a deploy.</em>
+    </div>
+    <p>The most common structural failure in production LLM systems follows directly: prompts stored in a database and editable through an admin UI. Behaviour changes with no commit, no version, no reviewer, and no way to correlate the change with the incident that follows. Prompts belong in version control; the runtime reads them, it does not let anyone write them.</p>
+
+    <h3>The pipeline</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Stage</th><th>What runs</th><th>Gate</th></tr></thead>
+        <tbody>
+          <tr><td>Pull request</td><td>Fast eval subset (~30 cases), prompt lint (2.1), schema lint</td><td>Blocks merge on regression</td></tr>
+          <tr><td>Nightly</td><td>Full golden set, per-metric intervals (2.5)</td><td>Alerts, tracked as a time series</td></tr>
+          <tr><td>Pre-deploy</td><td>Red-team suite (6.2), capability regression (4.6)</td><td>Blocks deploy</td></tr>
+          <tr><td>Shadow</td><td>Real production inputs, output not served</td><td>Distribution comparison, disagreement spot-checks</td></tr>
+          <tr><td>Canary 1 &rarr; 10 &rarr; 50%</td><td>Live traffic, monitored</td><td><strong>Automatic</strong> rollback on gate breach</td></tr>
+          <tr><td>Full</td><td>&mdash;</td><td>Baseline re-recorded against this artifact</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Shadow traffic is the highest-fidelity, lowest-risk signal available and is skipped constantly. It costs inference and nothing else.</p>
+
+<pre><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> ReleaseArtifact:
+    <span class="s">"""Everything that changes behaviour, versioned together. Rollback restores
+    ALL of it — an application rollback alone leaves the prompt store ahead."""</span>
+    prompt_fingerprint: str
+    params: dict
+    model: str
+    model_version: str          <span class="c"># PINNED. Never "latest".</span>
+    retrieval_config_hash: str
+    tool_schema_hash: str
+
+ROLLBACK_TRIGGERS = {
+    <span class="s">"eval_score"</span>:      <span class="k">lambda</span> c, b: c[<span class="s">"eval_score"</span>]   &lt; b[<span class="s">"eval_score"</span>] - 0.03,
+    <span class="s">"error_rate"</span>:     <span class="k">lambda</span> c, b: c[<span class="s">"error_rate"</span>]   &gt; b[<span class="s">"error_rate"</span>] * 1.5,
+    <span class="s">"p95_latency"</span>:    <span class="k">lambda</span> c, b: c[<span class="s">"p95_ms"</span>]       &gt; b[<span class="s">"p95_ms"</span>] * 1.3,
+    <span class="s">"cost_per_task"</span>:  <span class="k">lambda</span> c, b: c[<span class="s">"cost_task"</span>]    &gt; b[<span class="s">"cost_task"</span>] * 1.25,
+    <span class="s">"refusal_rate"</span>:   <span class="k">lambda</span> c, b: abs(c[<span class="s">"refusal"</span>] - b[<span class="s">"refusal"</span>]) &gt; 0.05,
+    <span class="s">"business"</span>:       <span class="k">lambda</span> c, b: c[<span class="s">"resolution_rate"</span>] &lt; b[<span class="s">"resolution_rate"</span>] - 0.02,
+}
+
+<span class="k">def</span> canary_check(candidate: dict, baseline: dict, min_samples: int = 200) -&gt; dict:
+    <span class="s">"""Automatic rollback. A human noticing at 3am is not a control."""</span>
+    <span class="k">if</span> candidate[<span class="s">"n"</span>] &lt; min_samples:
+        <span class="k">return</span> {<span class="s">"action"</span>: <span class="s">"wait"</span>, <span class="s">"reason"</span>: f<span class="s">"only {candidate['n']} samples"</span>}
+    fired = [name <span class="k">for</span> name, t <span class="k">in</span> ROLLBACK_TRIGGERS.items() <span class="k">if</span> t(candidate, baseline)]
+    <span class="k">if</span> fired:
+        <span class="k">return</span> {<span class="s">"action"</span>: <span class="s">"rollback"</span>, <span class="s">"triggers"</span>: fired}
+    <span class="k">return</span> {<span class="s">"action"</span>: <span class="s">"promote"</span>, <span class="s">"triggers"</span>: []}
+
+
+TRIAGE = [
+    (<span class="s">"Did the provider change the model?"</span>,      <span class="s">"pin the previous version; re-baseline"</span>),
+    (<span class="s">"Did we deploy a prompt/param/tool change?"</span>, <span class="s">"roll back the full artifact"</span>),
+    (<span class="s">"Did the index or chunking change?"</span>,        <span class="s">"roll back the retrieval config"</span>),
+    (<span class="s">"Is the provider degraded?"</span>,                <span class="s">"fail over to the secondary provider"</span>),
+    (<span class="s">"Has the input distribution shifted?"</span>,      <span class="s">"widen routing; escalate to human handling"</span>),
+    (<span class="s">"Is it one tenant or all tenants?"</span>,         <span class="s">"scope the mitigation before broadening it"</span>),
+]
+</pre>
+<p class="caption">The triage list is ordered by how quickly each question can be answered and how cheaply the mitigation reverses. Work down it, do not debug the model first &mdash; the model is almost never the thing that changed.</p>
+
+    <h3>Provider model updates are migrations</h3>
+    <p>Pin model versions explicitly. When a provider deprecates one, treat it as a scheduled migration project with its own eval run, canary, and baseline re-record &mdash; not a configuration line change. The new model may be better on average and worse on your specific task; you will not know without the run. Keep the previous version available as a rollback target for as long as the provider permits.</p>
+
+    <h3>Incidents in a stochastic system</h3>
+    <p>"We could not reproduce it" is the normal state, which changes how you run the response. The trace is the evidence, so every bug report needs a trace ID. Mitigation precedes diagnosis: roll back the artifact, pin the previous model, disable the affected route, or degrade to a simpler path &mdash; then investigate from traces at leisure. And postmortems should name which of the five artifact components changed, because in the large majority of incidents one of them did.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Prompts editable in production</b><span>The single most common source of unexplained behaviour change.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Unpinned model versions</b><span>Behaviour changes with no deploy on your side and no entry in your changelog.</span></div></li>
+      <li><span class="mk">F3</span><div><b>No shadow stage</b><span>Skipping the cheapest high-fidelity signal you can get.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Canary without automatic rollback</b><span>Depends on a human watching a dashboard at the right moment.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Rollback that misses the prompt store</b><span>Code reverts; behaviour does not.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Canary promoted on too few samples</b><span>Module 2.5 applies to rollouts as much as to prompt comparisons.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Bug reports without trace IDs</b><span>Prose about a stochastic system, arriving days later.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ BUILDS ============ -->
+<section class="mod" id="builds">
+  <div class="wide">
+    <div class="mod-head">
+      <div class="mod-num">MILESTONE BUILDS</div>
+      <h2>Instrument One App, Then Build the Front Door</h2>
+      <p class="sub">The toy build makes an existing system legible in an afternoon. The production build is the piece of infrastructure that turns scattered experiments into a platform.</p>
+    </div>
+
+    <div class="projects">
+      <div class="card">
+        <div class="tier">Toy &middot; Hello World</div>
+        <h4>Instrument It Until It Confesses</h4>
+        <p>Add OpenTelemetry tracing to one existing LLM application, then find a real problem you did not know you had.</p>
+        <ol>
+          <li>Wrap every model call in <code>llm_span</code>; add spans for retrieval and tool calls.</li>
+          <li>Record tokens, cached tokens, cost, TTFT and total latency separately on every span.</li>
+          <li>Run a day of real traffic, then answer four questions from the data: what is p95 TTFT, what is the cache hit rate, which feature costs the most, and what share of completions hit the length cap.</li>
+          <li>Run the <code>RouteThreatProfile</code> check from Module 6.1 across every route. Write down every finding.</li>
+          <li>Fix one thing the data revealed &mdash; and confirm the fix in the traces, not in your impression.</li>
+        </ol>
+        <div class="ship"><b>Done when:</b> a trace explained a bug faster than a print statement would have, and you found at least one trifecta or exfiltration finding you had not considered.<br><b>Effort:</b> one afternoon.</div>
+      </div>
+
+      <div class="card prod">
+        <div class="tier">Production &middot; Enterprise</div>
+        <h4>The LLM Gateway</h4>
+        <p>One governed entry point that all AI traffic in the organisation passes through. Every control in this phase lives here rather than being reimplemented, inconsistently, in each team's service.</p>
+        <ol>
+          <li><b>Routing.</b> Model cascades with confidence-based escalation, multi-provider failover, and per-route model pinning.</li>
+          <li><b>Caching.</b> Prefix-cache-aware prompt assembly plus a tenant-scoped, KB-versioned semantic cache with hit-quality sampling.</li>
+          <li><b>Guardrails inline.</b> Egress allowlist, output sanitisation, input and output classifiers, and the quarantine pattern available as a primitive.</li>
+          <li><b>Budgets.</b> Per-request, per-user, per-feature and per-day caps with a defined degradation path, plus rate limits as a denial-of-wallet control.</li>
+          <li><b>Observability.</b> OTel GenAI spans on everything, content behind pointers with separate retention, cost attributed per team and feature per day, and asynchronous online evals.</li>
+          <li><b>Release control.</b> A prompt registry that is read-only at runtime, artifact versioning across all five components, and canary support with automatic rollback triggers.</li>
+          <li><b>Red-team suite in CI.</b> Injection, exfiltration, jailbreak and tool-abuse payloads with pass thresholds, growing from every incident.</li>
+        </ol>
+        <div class="ship"><b>Non-functional targets:</b> &lt;15&#8239;ms added p95 &middot; a provider outage is survivable without a deploy &middot; spend answerable per feature per day &middot; no route holds the lethal trifecta unmitigated &middot; every request traceable end to end.<br><b>Effort:</b> one to two quarters, and it is the highest-leverage platform work in the whole track.</div>
+      </div>
+    </div>
+
+    <div class="roi">
+      <div class="rule-label">Business &amp; daily value</div>
+      <p style="margin-top:12px"><strong>Where the money is.</strong> Caching and routing together routinely halve inference spend on a mature workload, and unlike most optimisations the saving is structural rather than a one-off. Cost attribution changes engineering behaviour faster than any policy document: once a team can see its own spend per feature per day, optimisation stops needing to be mandated.</p>
+      <p><strong>Where the risk is.</strong> Security here has no substitute and no partial credit. The lethal trifecta is an architectural property, so it cannot be patched with a prompt or a classifier &mdash; it has to be designed out. And the controls that survive an adaptive attacker are all in the top half of the guardrail table: least privilege, egress allowlist, approval gates, sandboxing. Everything below that is a layer, not a boundary.</p>
+      <p><strong>What you get personally.</strong> Observability converts "the AI is behaving strangely" into a ticket with a trace ID, which is the difference between an unfixable system and an ordinary one. And the release discipline &mdash; five components versioned together, gated, canaried, revertible &mdash; is what lets you change a production LLM system on a Friday without dread.</p>
+    </div>
+
+    <div class="rule-label" style="margin-top:44px">Track complete &mdash; final self-check</div>
+    <ol class="checks">
+      <li>Explain why the instruction hierarchy is not a security boundary, in terms of what attention actually sees.</li>
+      <li>Name the lethal trifecta, and give three outbound channels that are easy to miss.</li>
+      <li>Rank five defences by whether they survive an attacker who gets to iterate, and say why the ranking falls where it does.</li>
+      <li>Describe the quarantine pattern and the property that makes it work.</li>
+      <li>Give the six rules that make a semantic cache safe, and the one that is a data-leak risk if broken.</li>
+      <li>Compute whether a two-tier cascade saves money at a 60% escalation rate and a 20&times; price ratio.</li>
+      <li>List the attributes an LLM span must carry, and say which one answers "which behaviour produced this?".</li>
+      <li>Name the five components of a release artifact and explain why an application rollback alone is insufficient.</li>
+      <li>Walk the incident triage list in order and justify the ordering.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section-close">
+  <div class="wrap">
+    <p class="colophon">
+      GenAI Mastery Track &middot; Phase 06 of 06 &middot; Rev. 2026.08<br>
+      <strong>All six phases complete.</strong> The capstone is on the track map: one real workflow, end to end, behind five gates &mdash; quality, latency, cost, security, operability.
+    </p>
+  </div>
+</section>
+<nav style="max-width:760px;margin:0 auto;padding:0 26px 70px;display:flex;flex-wrap:wrap;gap:18px;font-family:'IBM Plex Mono',monospace;font-size:12px"><a href="phase-5-agents-multimodal.html">&#8592; Phase 05: Agentic Workflows & Multi-Modal</a>
+<a href="../index.html">Track map</a></nav>
+
+</body>
+</html>

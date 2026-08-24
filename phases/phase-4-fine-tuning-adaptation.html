@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phase 4 of the GenAI Mastery Track — PEFT, LoRA/QLoRA, quantization, DPO, gates">
+<meta name="color-scheme" content="light dark">
+<title>Phase Four — Fine-Tuning &amp; Model Adaptation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Newsreader:opsz,wght@6..72,300..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F6F2F4; --surface:#FFFFFF; --surface-2:#EFE7EB;
+  --ink:#1B1317; --ink-2:#5E5157; --ink-3:#8A7B82;
+  --line:#DED2D8; --line-strong:#C6B4BD;
+  --accent:#8E2A5B; --accent-soft:#F5E2EC;
+  --prod:#1C6B6E; --prod-soft:#DCEBEB;
+  --warn:#8A5712; --warn-soft:#F6EBD8;
+  --code-bg:#211A1E; --code-ink:#EFE4EA; --code-dim:#9C8B93; --code-key:#E97FAF; --code-str:#7FC9C6;
+  --shadow:0 1px 2px rgba(27,19,23,.05), 0 8px 24px -16px rgba(27,19,23,.22);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+    --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+    --line:#332A2F; --line-strong:#4A3E45;
+    --accent:#E97FAF; --accent-soft:#3A1E2C;
+    --prod:#63C8C4; --prod-soft:#12333A;
+    --warn:#D9A64A; --warn-soft:#33260F;
+    --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+  --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+  --line:#332A2F; --line-strong:#4A3E45;
+  --accent:#E97FAF; --accent-soft:#3A1E2C;
+  --prod:#63C8C4; --prod-soft:#12333A;
+  --warn:#D9A64A; --warn-soft:#33260F;
+  --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Newsreader",Georgia,serif;font-size:17.5px;line-height:1.68;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{font-family:"Archivo","Helvetica Neue",Arial,sans-serif;font-variation-settings:"wdth" 114;
+  text-wrap:balance;margin:0;line-height:1.12;letter-spacing:-.015em}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+p{margin:0 0 1.05em}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 26px}
+.wide{max-width:1000px;margin:0 auto;padding:0 26px}
+
+.rule-label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:14px}
+.rule-label::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* masthead */
+.masthead{padding:70px 0 38px;border-bottom:1px solid var(--line)}
+.crumb{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:24px}
+h1{font-size:clamp(38px,6.6vw,64px);font-variation-settings:"wdth" 122;font-weight:800;letter-spacing:-.035em;max-width:15ch}
+.deck{font-size:20px;color:var(--ink-2);max-width:58ch;margin-top:22px}
+.masthead .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4px 9px;
+  border:1px solid var(--line-strong);color:var(--ink-2);border-radius:2px}
+
+/* toc */
+.toc{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.toc .inner{display:flex;gap:3px;overflow-x:auto;padding:9px 26px;max-width:1000px;margin:0 auto}
+.toc a{font-family:"IBM Plex Mono",monospace;font-size:11.5px;text-decoration:none;color:var(--ink-2);
+  white-space:nowrap;padding:6px 10px;border-radius:3px}
+.toc a:hover{background:var(--surface-2);color:var(--ink)}
+.toc a b{color:var(--accent);font-weight:600}
+
+/* module */
+.mod{padding:66px 0 10px;scroll-margin-top:54px}
+.mod-head{border-top:3px solid var(--accent);padding-top:16px;margin-bottom:26px}
+.mod-num{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
+.mod h2{font-size:clamp(28px,4.2vw,40px);font-weight:750;font-variation-settings:"wdth" 118;margin-top:12px;max-width:18ch}
+.mod .sub{font-size:19px;color:var(--ink-2);font-style:italic;margin-top:14px;max-width:56ch}
+
+h3{font-size:22px;font-weight:700;font-variation-settings:"wdth" 108;margin:38px 0 14px}
+h4{font-size:16.5px;font-weight:650;font-variation-settings:"wdth" 104;margin:28px 0 9px;color:var(--ink)}
+
+/* layer 1 callout */
+.layer1{background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;
+  padding:22px 24px 18px;margin:26px 0 32px}
+.layer1 .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);display:block;margin-bottom:12px}
+.layer1 p{margin-bottom:.85em}
+.layer1 p:last-child{margin-bottom:0}
+
+.layer2tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin:34px 0 6px;display:flex;align-items:center;gap:14px}
+.layer2tag::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* code */
+pre{background:var(--code-bg);color:var(--code-ink);font-family:"IBM Plex Mono",monospace;
+  font-size:13px;line-height:1.6;padding:18px 20px;overflow-x:auto;margin:20px 0;
+  border:1px solid var(--line);border-radius:3px;tab-size:2}
+pre .c{color:var(--code-dim)}
+pre .k{color:var(--code-key)}
+pre .s{color:var(--code-str)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.86em;background:var(--surface-2);
+  padding:1px 5px;border-radius:2px;color:var(--ink)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.caption{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin:-12px 0 24px;line-height:1.6}
+
+/* formula */
+.formula{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:16px 20px;margin:22px 0;font-family:"IBM Plex Mono",monospace;font-size:14.5px;
+  overflow-x:auto;line-height:1.9}
+.formula em{color:var(--ink-3);font-style:normal;font-size:12px;display:block;margin-top:8px;
+  font-family:"Newsreader",serif;font-size:15px;line-height:1.5}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-family:"Archivo",sans-serif;font-size:14.5px;
+  font-variation-settings:"wdth" 100;background:var(--surface)}
+th{text-align:left;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500;padding:11px 14px;
+  border-bottom:1px solid var(--line-strong);white-space:nowrap;background:var(--surface-2)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;font-size:13px;white-space:nowrap}
+
+/* failure modes */
+.fails{list-style:none;padding:0;margin:22px 0;border-top:1px solid var(--line)}
+.fails li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:26px 1fr;gap:14px}
+.fails .mk{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--warn);padding-top:4px;font-weight:600}
+.fails b{font-family:"Archivo",sans-serif;font-size:15.5px;font-weight:650;font-variation-settings:"wdth" 104;
+  display:block;margin-bottom:4px;color:var(--ink)}
+.fails span{font-size:15.5px;color:var(--ink-2);line-height:1.55}
+
+/* note */
+.note{background:var(--surface-2);border-left:3px solid var(--prod);padding:15px 19px;margin:22px 0;
+  font-size:16px;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.note p:last-child{margin-bottom:0}
+
+/* projects */
+.projects{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);
+  padding:22px;box-shadow:var(--shadow)}
+.card.prod{border-top-color:var(--prod)}
+.tier{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent)}
+.card.prod .tier{color:var(--prod)}
+.card h4{font-size:18px;font-weight:700;margin:10px 0 0}
+.card p{font-size:15.5px;color:var(--ink-2);margin-top:10px}
+.card ol,.card ul{margin:12px 0 0;padding-left:18px;font-size:15px;color:var(--ink-2);line-height:1.55}
+.card li{margin-bottom:6px}
+.ship{margin-top:15px;padding-top:12px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+.ship b{color:var(--ink-2);font-weight:500}
+
+.roi{background:var(--surface-2);border-left:3px solid var(--accent);padding:20px 24px;margin:26px 0}
+.roi p:last-child{margin-bottom:0}
+
+.checks{list-style:none;padding:0;margin:20px 0;counter-reset:c}
+.checks li{position:relative;padding:11px 0 11px 38px;border-bottom:1px solid var(--line);
+  font-size:16px;color:var(--ink-2)}
+.checks li::before{counter-increment:c;content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--accent);font-weight:600}
+
+.section-close{padding:58px 0 90px}
+.colophon{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.7}
+
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap,.wide{padding:0 18px}
+  .toc .inner{padding:9px 18px}
+  .projects{grid-template-columns:1fr}
+  pre{font-size:12px;padding:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p style="margin:0 0 18px"><a href="../index.html" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none">&#8592;&nbsp; Track map</a></p>
+    <div class="crumb">GenAI Mastery Track &nbsp;/&nbsp; Phase 04 of 06</div>
+    <h1>Fine-Tuning &amp; Model Adaptation</h1>
+    <p class="deck">Fine-tuning rarely buys you knowledge. It buys you behaviour, format compliance, and a unit-cost curve you control &mdash; and most projects that reach for it should have reached for Phase 3.</p>
+    <div class="meta">
+      <span class="chip">6 modules</span>
+      <span class="chip">~3 weeks @ 8h</span>
+      <span class="chip">Prereq: Phases 1&ndash;3 &middot; PyTorch basics &middot; one GPU</span>
+      <span class="chip">2 milestone builds</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Module navigation">
+  <div class="inner">
+    <a href="#m41"><b>4.1</b> &nbsp;Adaptation Decision</a>
+    <a href="#m42"><b>4.2</b> &nbsp;Dataset Engineering</a>
+    <a href="#m43"><b>4.3</b> &nbsp;LoRA &amp; QLoRA</a>
+    <a href="#m44"><b>4.4</b> &nbsp;Quantization</a>
+    <a href="#m45"><b>4.5</b> &nbsp;Preference Optimization</a>
+    <a href="#m46"><b>4.6</b> &nbsp;Regression Gates</a>
+    <a href="#builds"><b>&#9670;</b> &nbsp;Milestone Builds</a>
+  </div>
+</nav>
+
+<!-- ============ 4.1 ============ -->
+<section class="mod" id="m41">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 4.1</div>
+      <h2>The Adaptation Decision Matrix</h2>
+      <p class="sub">The most valuable module in this phase is the one that talks you out of the phase. Read it before writing a single line of training code.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>There are three ways to get someone to do a job properly. Tell them clearly what you want. Give them the manual to look things up in. Or send them on a six-week training course.</p>
+      <p>The course is expensive, takes ages, and &mdash; here's the part people miss &mdash; it doesn't help at all if the real problem was that nobody gave them the manual. A training course teaches you <em>how to behave</em>. It's a terrible way to memorise a phone book, because phone books change and you can't check whether you remembered right.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>What fine-tuning actually changes</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Fine-tuning is good at</th><th>Fine-tuning is bad at</th></tr></thead>
+        <tbody>
+          <tr><td>Output format and structural compliance</td><td>Facts &mdash; they change, and the model cannot cite them</td></tr>
+          <tr><td>House style, tone, register, brand voice</td><td>Anything needing an audit trail back to a source</td></tr>
+          <tr><td>Domain vocabulary and idiom</td><td>Knowledge that must be current within hours</td></tr>
+          <tr><td>Task-specific decision boundaries</td><td>Long-tail knowledge seen once in training</td></tr>
+          <tr><td>Compressing a long prompt into weights</td><td>Behaviour you cannot yet specify with 20 examples</td></tr>
+          <tr><td>Making a <em>small</em> model do one job well</td><td>Making a small model generally smarter</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The clean formulation: <strong>retrieval changes what the model knows; fine-tuning changes how the model behaves.</strong> A team saying "it doesn't know our products" needs Phase 3. A team saying "it knows, but it will not stop writing bullet points when we need a paragraph" needs Phase 4.</p>
+
+    <h3>The escalation ladder</h3>
+    <p>Try these in order, and stop at the first that meets the bar. Most projects should stop before the last two.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Approach</th><th>Iteration time</th><th>Typical unit cost</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Better prompt (Phase 2)</td><td>minutes</td><td>baseline</td></tr>
+          <tr><td>2</td><td>Few-shot examples</td><td>minutes</td><td>baseline + prefix (cached)</td></tr>
+          <tr><td>3</td><td>RAG (Phase 3)</td><td>days</td><td>baseline + retrieval</td></tr>
+          <tr><td>4</td><td>RAG + structured output + routing</td><td>weeks</td><td>often <em>below</em> baseline</td></tr>
+          <tr><td>5</td><td>Fine-tune a small model on a narrow task</td><td>weeks</td><td>10&ndash;30&times; lower</td></tr>
+          <tr><td>6</td><td>Fine-tune + RAG</td><td>months</td><td>lowest, highest maintenance</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Signals</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Fine-tune &mdash; strong signal</th><th>Do not fine-tune &mdash; you have a different problem</th></tr></thead>
+        <tbody>
+          <tr><td>High volume on one narrow task, prompting already works</td><td>"It doesn't know our data" &rarr; Phase 3</td></tr>
+          <tr><td>A strict format the model keeps deviating from at scale</td><td>"It gets facts wrong" &rarr; grounding and citation</td></tr>
+          <tr><td>A proprietary voice you cannot specify in 20 examples</td><td>"We tried one prompt and it was bad" &rarr; Phase 2</td></tr>
+          <tr><td>Latency budget a large model cannot meet</td><td>"We want it to be smarter" &rarr; no, that is not what this does</td></tr>
+          <tr><td>On-prem, air-gapped, or data-residency requirement</td><td>Requirements still changing weekly</td></tr>
+          <tr><td>Thousands of labelled examples already accumulating from production</td><td>Fewer than a few hundred good examples</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Distillation is the dominant practical pattern</h3>
+    <p>Very few teams collect tens of thousands of human labels. The pattern that actually ships: run a frontier model on production inputs with a carefully engineered prompt, verify or filter the outputs, and use the verified set to train a small model. You are compressing a large model's behaviour on <em>your</em> distribution into a small model's weights. It is fast, and the quality ceiling is the teacher's quality on that narrow task &mdash; which for a narrow task is usually plenty. Check your provider's terms before you build the dataset, not after: some restrict using outputs to train competing models.</p>
+
+    <h3>The break-even calculation</h3>
+<pre><span class="k">def</span> breakeven(monthly_calls, in_tok, out_tok,
+              incumbent_in, incumbent_out,        <span class="c"># $ per 1M tokens</span>
+              tuned_in, tuned_out,
+              training_cost, eval_cost, monthly_serving, monthly_maintenance):
+    <span class="s">"""Cost per CALL is the wrong unit. Cost per month, including the people, is right."""</span>
+    per_call_inc   = (in_tok * incumbent_in + out_tok * incumbent_out) / 1e6
+    per_call_tuned = (in_tok * tuned_in     + out_tok * tuned_out)     / 1e6
+
+    monthly_saving = monthly_calls * (per_call_inc - per_call_tuned) \
+                     - monthly_serving - monthly_maintenance
+    upfront = training_cost + eval_cost
+
+    <span class="k">if</span> monthly_saving &lt;= 0:
+        <span class="k">return</span> {<span class="s">"verdict"</span>: <span class="s">"never pays back"</span>, <span class="s">"monthly_saving"</span>: round(monthly_saving, 2)}
+    <span class="k">return</span> {<span class="s">"verdict"</span>: <span class="s">"pays back"</span>,
+            <span class="s">"monthly_saving"</span>: round(monthly_saving, 2),
+            <span class="s">"payback_months"</span>: round(upfront / monthly_saving, 1),
+            <span class="s">"note"</span>: <span class="s">"add a re-training cycle each time the base model is upgraded"</span>}
+
+<span class="c"># 5M calls/mo, 800 in / 150 out, frontier $3/$15 -&gt; tuned 8B self-hosted ~$0.15/$0.20</span>
+<span class="c"># Saving is large; payback is usually weeks. The maintenance term is what kills</span>
+<span class="c"># marginal cases — every base-model upgrade re-opens the whole project.</span>
+</pre>
+<p class="caption">The term teams forget is <code>monthly_maintenance</code>: an owned model is a service with a lifecycle, not a one-off artifact. Budget a re-training and re-evaluation cycle per base-model generation.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Fine-tuning to inject knowledge</b><span>The canonical mistake. Produces a model that is confidently wrong about facts it half-memorised, with no citation path. <em>Fix:</em> Phase 3.</span></div></li>
+      <li><span class="mk">F2</span><div><b>No baseline measured first</b><span>Without the incumbent's score on your golden set, you cannot tell whether the tune helped. <em>Fix:</em> measure before you train.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Optimising cost per call</b><span>A cheaper model that fails and retries twice is more expensive. <em>Fix:</em> cost per <em>completed task</em> (Module 6.4).</span></div></li>
+      <li><span class="mk">F4</span><div><b>Ignoring maintenance</b><span>The break-even looked great until the base model was deprecated eight months later.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Licensing checked after the dataset exists</b><span>Rework at best, a legal problem at worst.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Fine-tuning a moving target</b><span>Requirements still changing weekly. Prompts iterate in minutes; tunes iterate in weeks. Stabilise first.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 4.2 ============ -->
+<section class="mod" id="m42">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 4.2</div>
+      <h2>Dataset Engineering</h2>
+      <p class="sub">The dataset is the product. Everything after this module is mechanical by comparison &mdash; and no hyperparameter will rescue a dataset that contradicts itself.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You're not teaching by lecturing. You're teaching by showing worked examples, and the learner copies <em>everything</em> in them &mdash; including your mistakes and your inconsistencies.</p>
+      <p>So a thousand carefully checked, consistent examples beat a hundred thousand scraped ones. If half your examples say to write dates as 03/04 and half say 4 March, you haven't taught two options. You've taught confusion.</p>
+      <p>And there's one kind of example almost everyone leaves out: examples of saying <em>"I don't know."</em> If every example in your book has a confident answer, you've trained something that never admits uncertainty.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The chat template is not a formatting detail</h3>
+    <p>Instruction-tuned models expect an exact token sequence: special tokens marking role boundaries, a beginning-of-sequence token, an end-of-turn token. Getting this wrong is the single most common silent training bug &mdash; loss decreases, training "succeeds", and the resulting model behaves oddly at inference because it was trained on a format nobody serves.</p>
+    <p><strong>Always render the training data with the target model's own template</strong> (<code>tokenizer.apply_chat_template</code>), never with a hand-written f-string. Then decode one example back to text and read it with your eyes before launching a run.</p>
+
+    <h3>Loss masking</h3>
+    <p>Train on completion tokens only. If the loss includes the prompt, capacity is spent learning to reproduce your instructions &mdash; which you already have &mdash; and instruction-following can degrade. Set label positions covering the prompt to the ignore index.</p>
+    <div class="formula">
+      labels = [&minus;100] &times; len(prompt_tokens) + completion_tokens<br>
+      <em>&minus;100 is the conventional ignore index in PyTorch's cross-entropy. Verify by decoding the unmasked positions of one example &mdash; they should be exactly the assistant's reply and its end-of-turn token.</em>
+    </div>
+
+    <h3>Composition</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Share</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Core task examples</td><td class="num">60&ndash;70%</td><td>The behaviour you are buying</td></tr>
+          <tr><td>Edge cases and hard negatives</td><td class="num">10&ndash;15%</td><td>Where an untuned model fails; the highest-value examples per unit</td></tr>
+          <tr><td>Refusals / "insufficient information"</td><td class="num">5&ndash;10%</td><td>Without these you train away the ability to decline</td></tr>
+          <tr><td>General instruction data</td><td class="num">10&ndash;20%</td><td>Mitigates catastrophic forgetting (Module 4.3)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>On scale: for style, format, and narrow-task adaptation, a curated set in the low thousands routinely outperforms a scraped set fifty times larger. Curation is the work. Annotator agreement should be measured on a sample &mdash; if two humans disagree on 20% of labels, that 20% is noise you are about to train into weights.</p>
+
+<pre><span class="k">import</span> hashlib, re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+<span class="k">def</span> shingles(text: str, n: int = 5) -&gt; set[int]:
+    w = re.findall(r<span class="s">"\w+"</span>, text.lower())
+    <span class="k">return</span> {hash(tuple(w[i:i+n])) <span class="k">for</span> i <span class="k">in</span> range(max(len(w) - n + 1, 0))}
+
+<span class="k">def</span> jaccard(a: set, b: set) -&gt; float:
+    <span class="k">return</span> len(a &amp; b) / len(a | b) <span class="k">if</span> (a | b) <span class="k">else</span> 0.0
+
+<span class="k">def</span> dedupe(examples: list[dict], threshold: float = 0.8) -&gt; list[dict]:
+    <span class="s">"""Exact hash first (cheap), then near-duplicate by shingle overlap."""</span>
+    seen_exact, kept, kept_sh = set(), [], []
+    <span class="k">for</span> ex <span class="k">in</span> examples:
+        h = hashlib.sha256((ex[<span class="s">"input"</span>] + ex[<span class="s">"output"</span>]).encode()).hexdigest()
+        <span class="k">if</span> h <span class="k">in</span> seen_exact:
+            <span class="k">continue</span>
+        sh = shingles(ex[<span class="s">"input"</span>])
+        <span class="k">if</span> any(jaccard(sh, k) &gt; threshold <span class="k">for</span> k <span class="k">in</span> kept_sh):
+            <span class="k">continue</span>
+        seen_exact.add(h); kept.append(ex); kept_sh.append(sh)
+    <span class="k">return</span> kept
+
+<span class="k">def</span> decontaminate(train: list[dict], holdout: list[dict], n: int = 13) -&gt; list[dict]:
+    <span class="s">"""Drop any training example sharing a 13-gram with the holdout set.
+
+    Do this MECHANICALLY. 'We were careful' is not a decontamination method.
+    """</span>
+    banned = set()
+    <span class="k">for</span> ex <span class="k">in</span> holdout:
+        banned |= shingles(ex[<span class="s">"input"</span>] + <span class="s">" "</span> + ex[<span class="s">"output"</span>], n)
+    <span class="k">return</span> [ex <span class="k">for</span> ex <span class="k">in</span> train
+            <span class="k">if</span> <span class="k">not</span> (shingles(ex[<span class="s">"input"</span>] + <span class="s">" "</span> + ex[<span class="s">"output"</span>], n) &amp; banned)]
+
+<span class="k">def</span> audit(examples: list[dict], label_key=<span class="s">"label"</span>) -&gt; dict:
+    <span class="s">"""Run before every training job. Cheap, and catches most dataset disasters."""</span>
+    labels = Counter(ex.get(label_key) <span class="k">for</span> ex <span class="k">in</span> examples <span class="k">if</span> label_key <span class="k">in</span> ex)
+    lens = sorted(len(ex[<span class="s">"output"</span>]) <span class="k">for</span> ex <span class="k">in</span> examples)
+    <span class="k">return</span> {<span class="s">"n"</span>: len(examples),
+            <span class="s">"label_distribution"</span>: dict(labels),
+            <span class="s">"output_len_p50"</span>: lens[len(lens)//2] <span class="k">if</span> lens <span class="k">else</span> 0,
+            <span class="s">"output_len_p95"</span>: lens[int(len(lens)*0.95)] <span class="k">if</span> lens <span class="k">else</span> 0,
+            <span class="s">"refusal_share"</span>: sum(1 <span class="k">for</span> e <span class="k">in</span> examples
+                                <span class="k">if</span> e.get(<span class="s">"is_refusal"</span>)) / max(len(examples), 1)}
+</pre>
+<p class="caption">Duplicates cause memorisation and inflate held-out scores when the duplicate straddles the split. Contamination makes your evaluation a lie. Both are mechanical checks that take minutes and are skipped constantly.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Wrong chat template</b><span>Trained on one format, served with another. The model is subtly broken and nothing errors. <em>Fix:</em> use the tokenizer's template; decode and read one example.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Prompt tokens included in the loss</b><span>Capacity wasted, instruction following degraded.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Contamination</b><span>Eval scores rise, production does not. <em>Fix:</em> n-gram decontamination as a pipeline step, not a promise.</span></div></li>
+      <li><span class="mk">F4</span><div><b>No refusal examples</b><span>You train away the ability to say "I don't know" and then wonder why hallucination went up.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Inconsistent labels</b><span>Two annotators, two conventions, one confused model. <em>Fix:</em> measure agreement; fix the guidelines before scaling the labelling.</span></div></li>
+      <li><span class="mk">F6</span><div><b>PII in training data</b><span>Irreversible &mdash; it is in the weights. Deletion requests cannot be honoured by deleting a row. <em>Fix:</em> redact before training, always.</span></div></li>
+      <li><span class="mk">F7</span><div><b>Length skew</b><span>All outputs 30 tokens; the model can no longer write a long answer. Check the length distribution.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 4.3 ============ -->
+<section class="mod" id="m43">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 4.3</div>
+      <h2>PEFT: LoRA and QLoRA</h2>
+      <p class="sub">The technique that moved fine-tuning from a cluster problem to a single-GPU problem &mdash; and made per-tenant model customisation economically possible.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>You want to adapt a huge textbook for your class. You could rewrite the whole book &mdash; expensive, slow, and now you have two enormous books.</p>
+      <p>Or you write notes in the margins. The book stays exactly as it is, your notes are a thousand times smaller, and here's the good bit: you can keep several sets of margin notes and slot in whichever one matches today's lesson. Same book, different behaviour.</p>
+      <p>The clever part is <em>why</em> small notes are enough. Adapting a book to a class doesn't require changing every sentence &mdash; the changes you need turn out to have a simple shape, so a compact set of notes captures nearly all of it.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Why full fine-tuning is infeasible on one GPU</h3>
+    <div class="formula">
+      memory &asymp; P&times;2 (bf16 weights) + P&times;2 (gradients) + P&times;8 (Adam m, v in fp32) + activations<br>
+      &asymp; 12&ndash;16 bytes per parameter<br>
+      <em>A 7B model needs roughly 100&ndash;110&#8239;GB before activations. A 70B model needs well over a terabyte. This is the wall LoRA goes around.</em>
+    </div>
+
+    <h3>LoRA: the decomposition</h3>
+    <p>Freeze <code>W</code>. Learn a low-rank update instead:</p>
+    <div class="formula">
+      h = Wx + &Delta;Wx &nbsp;where&nbsp; &Delta;W = (&alpha;/r)&middot;BA<br>
+      A &isin; R<sup>r&times;d<sub>in</sub></sup>, &nbsp; B &isin; R<sup>d<sub>out</sub>&times;r</sup>, &nbsp; r &#8810; min(d<sub>in</sub>, d<sub>out</sub>)<br>
+      <em>A is initialised randomly, B to zeros &mdash; so &Delta;W starts at exactly zero and training begins from the base model's behaviour. Trainable parameters per matrix drop from d<sub>in</sub>&middot;d<sub>out</sub> to r&middot;(d<sub>in</sub>+d<sub>out</sub>), typically a reduction of 100&ndash;1000&times;.</em>
+    </div>
+    <p>The justification is the intrinsic-dimension hypothesis: the update needed to adapt a pretrained model to a downstream task lies close to a low-dimensional subspace, so a low-rank matrix captures most of it. After training, <code>W' = W + (&alpha;/r)BA</code> can be merged into the base weights, which means <strong>zero added inference latency</strong> &mdash; a decisive practical advantage over adapter architectures that add layers.</p>
+
+    <h3>The hyperparameters that matter, and the ones that don't</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Guidance</th><th>Failure if wrong</th></tr></thead>
+        <tbody>
+          <tr><td><code>r</code></td><td>8&ndash;16 for style/format; 32&ndash;64 for domain shift; 128 rarely justified</td><td>Too high overfits small datasets and slows training for no gain</td></tr>
+          <tr><td><code>lora_alpha</code></td><td>Commonly <code>r</code> or <code>2r</code>; effective learning rate scales with &alpha;/r</td><td>Changing r without &alpha; silently changes the update magnitude</td></tr>
+          <tr><td><code>target_modules</code></td><td>Attention <em>and</em> MLP: q, k, v, o, gate, up, down</td><td><strong>Attention-only is the most common mistake</strong> &mdash; leaves most of the model untouched</td></tr>
+          <tr><td>learning rate</td><td>1e-4 to 2e-4, cosine schedule, ~3% warmup</td><td>Full-fine-tuning rates (~2e-5) barely move a LoRA</td></tr>
+          <tr><td>epochs</td><td>1&ndash;3 on a few thousand examples</td><td>Beyond 3 the model memorises rather than generalises</td></tr>
+          <tr><td><code>lora_dropout</code></td><td>0.05&ndash;0.1 on small datasets</td><td>Minor; not where your problems come from</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>QLoRA: the three tricks</h3>
+    <p><strong>NF4 quantization.</strong> Base weights stored in a 4-bit data type whose quantization levels are chosen to be information-theoretically optimal for normally distributed values &mdash; which pretrained weights approximately are. Dequantized to bf16 on the fly for each forward pass.</p>
+    <p><strong>Double quantization.</strong> The per-block quantization constants are themselves quantized, saving a further fraction of a bit per parameter.</p>
+    <p><strong>Paged optimizers.</strong> Optimizer state pages to CPU memory on spikes rather than raising an out-of-memory error mid-run.</p>
+    <p>Adapters stay in bf16 and are trained normally. Gradients flow through the dequantized base without ever updating it.</p>
+
+<pre><span class="k">def</span> vram_gb(params_b, bits=4, lora_r=16, batch=1, seqlen=2048, layers=32, hidden=4096):
+    <span class="s">"""Rough QLoRA training footprint. Activations dominate more than people expect."""</span>
+    base       = params_b * 1e9 * bits / 8 / 1e9              <span class="c"># quantized base weights</span>
+    adapters   = params_b * 1e9 * 0.002 * 2 / 1e9             <span class="c"># ~0.2% trainable, bf16</span>
+    optimizer  = adapters * 4                                  <span class="c"># Adam states on adapters only</span>
+    activations = batch * seqlen * hidden * layers * 2 * 2 / 1e9   <span class="c"># w/ checkpointing</span>
+    <span class="k">return</span> round(base + adapters + optimizer + activations, 1)
+
+vram_gb(7,  bits=4)              <span class="c"># ~7 GB   -> a 12 GB consumer card is comfortable</span>
+vram_gb(70, bits=4, layers=80, hidden=8192)   <span class="c"># ~48 GB  -> one A100/H100</span>
+vram_gb(7,  bits=16)             <span class="c"># ~18 GB  -> LoRA without quantization</span>
+
+
+<span class="c"># --- Minimal QLoRA config. Every line here is a decision, not boilerplate. ---</span>
+<span class="k">from</span> transformers <span class="k">import</span> AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+<span class="k">from</span> peft <span class="k">import</span> LoraConfig, get_peft_model
+<span class="k">import</span> torch
+
+bnb = BitsAndBytesConfig(
+    load_in_4bit=<span class="k">True</span>,
+    bnb_4bit_quant_type=<span class="s">"nf4"</span>,              <span class="c"># NF4, not plain fp4</span>
+    bnb_4bit_use_double_quant=<span class="k">True</span>,          <span class="c"># quantize the quant constants</span>
+    bnb_4bit_compute_dtype=torch.bfloat16,   <span class="c"># compute in bf16, store in 4-bit</span>
+)
+
+model = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb,
+                                            device_map=<span class="s">"auto"</span>)
+model.config.use_cache = <span class="k">False</span>               <span class="c"># incompatible with grad checkpointing</span>
+model.gradient_checkpointing_enable()
+
+lora = LoraConfig(
+    r=16,
+    lora_alpha=32,                            <span class="c"># alpha = 2r</span>
+    lora_dropout=0.05,
+    bias=<span class="s">"none"</span>,
+    task_type=<span class="s">"CAUSAL_LM"</span>,
+    target_modules=[<span class="s">"q_proj"</span>,<span class="s">"k_proj"</span>,<span class="s">"v_proj"</span>,<span class="s">"o_proj"</span>,   <span class="c"># attention</span>
+                    <span class="s">"gate_proj"</span>,<span class="s">"up_proj"</span>,<span class="s">"down_proj"</span>],       <span class="c"># AND the MLP</span>
+)
+model = get_peft_model(model, lora)
+model.print_trainable_parameters()            <span class="c"># expect ~0.1–1% trainable</span>
+</pre>
+<p class="caption">If <code>print_trainable_parameters</code> reports far under 0.1%, your <code>target_modules</code> list is probably too narrow &mdash; the most common reason a LoRA run produces a model indistinguishable from the base.</p>
+
+    <h3>Catastrophic forgetting, and multi-adapter serving</h3>
+    <p>LoRA is more resistant to forgetting than full fine-tuning because the base weights are frozen, but it is not immune &mdash; a strong enough low-rank update still shifts behaviour globally. Mitigations: keep <code>r</code> modest, keep epochs low, mix 10&ndash;20% general instruction data into the set, and above all <strong>measure capability regression on tasks you did not train for</strong> (Module 4.6).</p>
+    <p>The architectural payoff: because adapters are small and swappable, one base model in memory can serve many adapters &mdash; per-tenant, per-task, or per-language &mdash; with routing at request time. This turns "a custom model per customer" from an absurd proposition into a serving configuration.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Attention-only target modules</b><span>Leaves the MLP &mdash; the majority of the parameters &mdash; untouched. Results plateau far below what the method can do.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Full-fine-tuning learning rate</b><span>2e-5 on a LoRA barely moves the adapter. Symptom: output nearly identical to the base model.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Too many epochs on a small set</b><span>Memorisation. Symptom: excellent training loss, verbatim reproduction of training examples on similar inputs.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Merging a QLoRA adapter carelessly</b><span>The adapter was trained against a 4-bit base; merging into an fp16 base introduces a mismatch. <em>Fix:</em> follow the documented dequantize-then-merge path and re-run the eval after merging.</span></div></li>
+      <li><span class="mk">F5</span><div><b>No capability-regression eval</b><span>You measured the task you trained and shipped a model that lost something else.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Tokenizer not saved with the adapter</b><span>Template mismatch at serving time (Module 4.2 F1) resurfacing months later.</span></div></li>
+      <li><span class="mk">F7</span><div><b><code>use_cache</code> left enabled with gradient checkpointing</b><span>Silent slowdowns or errors. Disable during training, re-enable for inference.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 4.4 ============ -->
+<section class="mod" id="m44">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 4.4</div>
+      <h2>Quantization for Serving</h2>
+      <p class="sub">Training is a project; serving is a bill that arrives every month. Quantization is the main lever on that bill &mdash; and the quality cost hides where short benchmarks cannot see it.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Saving a photograph with fewer colours. At 256 colours most photos look completely fine and the file is a quarter the size. At 8 colours, skies still look like skies &mdash; but faces look wrong, because faces need the subtle shades.</p>
+      <p>Models are the same. You can store the numbers less precisely and almost nothing changes, right up until you hit the parts that needed the precision. And those parts are usually the hard, careful reasoning &mdash; which is exactly what a quick test doesn't check.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>What gets quantized, and why weights first</h3>
+    <p>Recall from Module 1.4 that decoding is memory-bandwidth-bound: the bottleneck is streaming weights and KV cache from memory, not arithmetic. Halving the bytes of the weights therefore nearly halves decode latency as well as memory. Three targets:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Target</th><th>Benefit</th><th>Risk</th></tr></thead>
+        <tbody>
+          <tr><td>Weights</td><td>Memory and decode bandwidth &mdash; the main win</td><td>Moderate; well-understood methods</td></tr>
+          <tr><td>Activations</td><td>Further speedup, enables int8 matmul kernels</td><td>Higher; outlier channels are hard</td></tr>
+          <tr><td>KV cache</td><td>Directly raises concurrency at long context</td><td>Low at fp8/int8; often the best-value win at scale</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The methods</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Mechanism</th><th>Calibration</th><th>Best for</th></tr></thead>
+        <tbody>
+          <tr><td>Round-to-nearest (bitsandbytes)</td><td>Direct rounding, per-block scales</td><td>None</td><td>Training (QLoRA), quick experiments</td></tr>
+          <tr><td>GPTQ</td><td>Layer-wise, Hessian-informed error compensation across columns</td><td>Required</td><td>Widely supported 4-bit serving</td></tr>
+          <tr><td>AWQ</td><td>Protects the ~1% of weight channels with the largest activation magnitudes</td><td>Light</td><td>Usually best quality at 4-bit</td></tr>
+          <tr><td>GGUF k-quants</td><td>Mixed precision per tensor type</td><td>None/light</td><td>CPU, edge, laptops</td></tr>
+          <tr><td>FP8</td><td>Hardware-native 8-bit float</td><td>Minimal</td><td>Near-lossless on modern accelerators</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>AWQ's insight is worth internalising: not all weights matter equally. A small fraction of channels &mdash; identified by the magnitude of the <em>activations</em> passing through them, not by the weights themselves &mdash; carry disproportionate importance. Protecting those and aggressively quantizing the rest beats uniform treatment.</p>
+
+    <h3>The quality curve, and where the loss hides</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Precision</th><th>Memory</th><th>Typical quality</th></tr></thead>
+        <tbody>
+          <tr><td>bf16 / fp16</td><td class="num">1&times;</td><td>baseline</td></tr>
+          <tr><td>fp8</td><td class="num">0.5&times;</td><td>essentially lossless on supported hardware</td></tr>
+          <tr><td>int8</td><td class="num">0.5&times;</td><td>near-lossless with good calibration</td></tr>
+          <tr><td>4-bit (AWQ/GPTQ)</td><td class="num">0.25&times;</td><td>small but real; task-dependent</td></tr>
+          <tr><td>3-bit and below</td><td class="num">&lt;0.2&times;</td><td>sharp degradation without careful mixed precision</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>The measurement trap.</strong> Quantization damage appears first on long-context reasoning, multi-step arithmetic, rare tokens, and low-resource languages &mdash; and last on short question-answering benchmarks. A model that scores identically on a standard benchmark suite can be measurably worse on your 8,000-token document extraction task. Evaluate on <em>your</em> workload at <em>your</em> context lengths, or you will ship a regression you cannot see.</p>
+
+    <h3>Order of operations, and calibration</h3>
+    <p><strong>Fine-tune first, quantize second.</strong> Quantizing then fine-tuning on top of a quantized base is what QLoRA does deliberately for training efficiency, but the deployed artifact should be: merge the adapter into the bf16 base, then quantize the merged model, then re-run the full eval gate. Quantization changes outputs, so it is a model change and goes through Module 4.6's gate like any other.</p>
+    <p><strong>The calibration set matters.</strong> GPTQ and AWQ estimate activation statistics from sample data. Calibrating a legal-document model on generic web text produces worse results than calibrating on legal documents. A few hundred representative samples is usually enough.</p>
+
+<pre><span class="k">def</span> serving_memory_gb(params_b, weight_bits, layers, kv_heads, head_dim,
+                      context, batch, kv_bits=16):
+    <span class="s">"""Weights AND cache. At long context the cache is the binding constraint (1.4)."""</span>
+    weights = params_b * 1e9 * weight_bits / 8 / 1e9
+    kv = 2 * layers * context * kv_heads * head_dim * (kv_bits / 8) * batch / 1e9
+    <span class="k">return</span> {<span class="s">"weights_gb"</span>: round(weights, 1),
+            <span class="s">"kv_cache_gb"</span>: round(kv, 1),
+            <span class="s">"total_gb"</span>: round(weights + kv, 1)}
+
+<span class="c"># 8B model, 4-bit weights, 32 layers, 8 KV heads, head_dim 128</span>
+serving_memory_gb(8, 4, 32, 8, 128, context=8_000,  batch=32)
+<span class="c">#   weights 4.0 GB, kv 16.8 GB  -> the CACHE is the problem, not the weights</span>
+serving_memory_gb(8, 4, 32, 8, 128, context=8_000,  batch=32, kv_bits=8)
+<span class="c">#   weights 4.0 GB, kv  8.4 GB  -> quantizing the cache doubles concurrency</span>
+
+
+<span class="k">def</span> quantization_gate(eval_fn, baseline_scores, quantized_model, tolerances):
+    <span class="s">"""Never ship a quantized model on benchmark parity alone. Test YOUR tasks,
+    at YOUR context lengths, including the long ones."""</span>
+    scores = eval_fn(quantized_model)
+    failures = [
+        f<span class="s">"{task}: {scores[task]:.3f} vs baseline {baseline_scores[task]:.3f} "</span>
+        f<span class="s">"(tolerance {tolerances[task]})"</span>
+        <span class="k">for</span> task <span class="k">in</span> baseline_scores
+        <span class="k">if</span> baseline_scores[task] - scores.get(task, 0) &gt; tolerances[task]
+    ]
+    <span class="k">return</span> {<span class="s">"pass"</span>: <span class="k">not</span> failures, <span class="s">"failures"</span>: failures, <span class="s">"scores"</span>: scores}
+</pre>
+<p class="caption">The KV-cache line is the one that changes deployment plans. At batch 32 and 8k context, an 8B model spends four times more memory on cache than on weights &mdash; so quantizing the cache buys more concurrency than quantizing the weights further.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Benchmarking on short prompts only</b><span>The degradation lives at long context. <em>Fix:</em> evaluate at your p95 context length.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Out-of-domain calibration set</b><span>Generic web text calibrating a specialist model. Cheap to fix, easy to overlook.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Format/hardware mismatch</b><span>A quantization format your serving stack or GPU generation does not accelerate. <em>Fix:</em> check the support matrix before quantizing, not after.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Quantizing without re-running the gate</b><span>Quantization is a model change. Treat it as a deploy (Module 6.6).</span></div></li>
+      <li><span class="mk">F5</span><div><b>Ignoring the KV cache</b><span>Weight quantization celebrated while the cache silently caps concurrency.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Chasing 3-bit</b><span>The curve falls off sharply. The saving rarely justifies the quality loss outside edge deployment.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 4.5 ============ -->
+<section class="mod" id="m45">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 4.5</div>
+      <h2>Preference Optimization</h2>
+      <p class="sub">Supervised tuning teaches the task. Preference optimization teaches the ranking among answers that are all technically acceptable &mdash; which is where tone, judgement, and refusal calibration live.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Sometimes you can't write the perfect answer, but you can absolutely say which of two answers is better. "This one's friendlier." "That one rambles."</p>
+      <p>So instead of showing the learner a perfect answer to copy, you show them two attempts and point at the better one. Do that a few thousand times and they pick up your taste &mdash; the thing you could never have written down as a rule.</p>
+      <p>One warning, and it's a funny one: if you're not careful, they notice that longer answers usually get picked, and they just start writing longer answers. They learned the shortcut, not the taste.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Where this sits in the pipeline</h3>
+    <div class="formula">
+      pretraining &rarr; SFT (Module 4.2&ndash;4.3) &rarr; preference optimization<br>
+      <em>SFT teaches the task and the format. Preference optimization refines <strong>among</strong> outputs SFT already considers acceptable. Running preference optimization on a model that has not been properly supervised-tuned is optimizing a ranking over a bad candidate set &mdash; the same error as re-ranking bad retrieval in Module 3.5.</em>
+    </div>
+
+    <h3>Three approaches</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>How it works</th><th>Operational cost</th></tr></thead>
+        <tbody>
+          <tr><td>RLHF (reward model + PPO)</td><td>Train a reward model on preferences, then optimize the policy against it with a KL penalty to the reference</td><td>High &mdash; three models in memory, unstable, needs real RL expertise</td></tr>
+          <tr><td><strong>DPO</strong></td><td>Derives a closed form for the optimal RLHF policy, collapsing the objective into a simple classification-style loss on preference pairs &mdash; no separate reward model</td><td>Moderate &mdash; policy plus frozen reference; the practical default</td></tr>
+          <tr><td>ORPO</td><td>Combines SFT and preference optimization in one stage with an odds-ratio penalty; no reference model needed</td><td>Lowest &mdash; one model, one run</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="formula">
+      L<sub>DPO</sub> = &minus;log &sigma;( &beta;&middot;[ log(&pi;<sub>&theta;</sub>(y<sub>w</sub>|x)/&pi;<sub>ref</sub>(y<sub>w</sub>|x)) &minus; log(&pi;<sub>&theta;</sub>(y<sub>l</sub>|x)/&pi;<sub>ref</sub>(y<sub>l</sub>|x)) ] )<br>
+      <em>y<sub>w</sub> is the chosen response, y<sub>l</sub> the rejected one. The loss increases the policy's log-probability of the winner <em>relative to the reference model</em>, and decreases it for the loser. &beta; (typically 0.1&ndash;0.5) controls how far the policy may drift from the reference &mdash; the KL constraint, expressed as a single scalar.</em>
+    </div>
+
+    <h3>Preference data</h3>
+    <p>Pairs of (prompt, chosen, rejected). A few thousand good pairs is a realistic starting scale &mdash; far less than SFT needs, because each pair carries a sharper signal.</p>
+    <p>The quality of the <strong>rejected</strong> response is what most teams get wrong. Pairing an excellent answer against obvious garbage teaches a boundary the model already knew. Pairing it against a <em>near-miss</em> &mdash; correct but too verbose, right answer with the wrong tone, helpful but missing a required caveat &mdash; teaches the distinction you actually care about. Generate candidates from your own SFT model at moderate temperature and have humans rank them; that keeps the pairs on-distribution and near the decision boundary at the same time.</p>
+
+<pre><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+@dataclass
+<span class="k">class</span> PreferencePair:
+    prompt: str
+    chosen: str
+    rejected: str
+    annotator: str
+    reason: str            <span class="c"># "rejected rambles" — makes review and audit possible</span>
+
+<span class="k">def</span> length_bias_report(pairs: list[PreferencePair]) -&gt; dict:
+    <span class="s">"""If chosen is systematically longer, you are about to train verbosity."""</span>
+    longer = sum(1 <span class="k">for</span> p <span class="k">in</span> pairs <span class="k">if</span> len(p.chosen) &gt; len(p.rejected))
+    ratio  = sum(len(p.chosen) / max(len(p.rejected), 1) <span class="k">for</span> p <span class="k">in</span> pairs) / len(pairs)
+    <span class="k">return</span> {<span class="s">"chosen_longer_share"</span>: round(longer / len(pairs), 3),
+            <span class="s">"mean_length_ratio"</span>: round(ratio, 2),
+            <span class="s">"verdict"</span>: <span class="s">"LENGTH BIAS — rebalance or control for length"</span>
+                       <span class="k">if</span> longer / len(pairs) &gt; 0.65 <span class="k">else</span> <span class="s">"acceptable"</span>}
+
+<span class="k">def</span> agreement(pairs_a: list[PreferencePair], pairs_b: list[PreferencePair]) -&gt; float:
+    <span class="s">"""Two annotators on the same prompts. Below ~0.7 the labels are noise."""</span>
+    same = sum(1 <span class="k">for</span> a, b <span class="k">in</span> zip(pairs_a, pairs_b) <span class="k">if</span> a.chosen == b.chosen)
+    <span class="k">return</span> same / max(len(pairs_a), 1)
+
+<span class="c"># DPO config sketch — beta is the single most consequential knob.</span>
+<span class="c">#   beta 0.1  : policy free to move; risk of drifting from base capabilities</span>
+<span class="c">#   beta 0.5  : tightly anchored to the reference; slower, safer adaptation</span>
+<span class="c">#   Always evaluate general capability after DPO, not just preference win-rate.</span>
+</pre>
+
+    <h3>When it is worth it &mdash; and when it is not</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Worth it</th><th>Not yet</th></tr></thead>
+        <tbody>
+          <tr><td>A brand voice you can recognise but not specify</td><td>SFT is not yet solid &mdash; fix that first</td></tr>
+          <tr><td>Refusal calibration: over-refusing or under-refusing</td><td>You have fewer than a few hundred quality pairs</td></tr>
+          <tr><td>A specific recurring failure SFT cannot express</td><td>The behaviour can be described in a prompt rule</td></tr>
+          <tr><td>Ranking among several correct answers</td><td>The task has one objectively correct answer</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Length bias</b><span>The model learns "longer wins". Measure it before training; control for length in the pairs.</span></div></li>
+      <li><span class="mk">F2</span><div><b>&beta; too low</b><span>The policy drifts far from the reference and loses general capability while winning on preference. <em>Fix:</em> evaluate general benchmarks after DPO, not only win rate.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Skipping SFT</b><span>Optimizing a ranking over outputs that are all wrong.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Obvious-garbage rejected responses</b><span>Teaches a boundary the model already had. Use near-misses.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Preference data only from the model's own outputs, unranked by humans</b><span>Distribution collapse &mdash; the model reinforces its own habits.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Annotator agreement never measured</b><span>Below ~0.7 you are training on coin flips.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 4.6 ============ -->
+<section class="mod" id="m46">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 4.6</div>
+      <h2>Evaluation &amp; Regression Gates</h2>
+      <p class="sub">A tuned model is a behaviour change to a production system. The gate you write before training is what makes swapping it in a routine deploy instead of a gamble.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Before you swap the new employee in for the experienced one, you give them both the same test. And the test has to include questions about the parts of the job you <em>didn't</em> retrain &mdash; because the whole risk is that in learning the new thing, they quietly forgot an old one.</p>
+      <p>You also decide the pass mark <em>before</em> you see the scores. Otherwise you'll look at 71% and start explaining why 71% is actually fine.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Three layers, all mandatory</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Measures</th><th>Fails when</th></tr></thead>
+        <tbody>
+          <tr><td>Task performance</td><td>Accuracy, F1, field-level correctness on your held-out set</td><td>The tune did not work</td></tr>
+          <tr><td>Capability regression</td><td>General instruction-following and reasoning on tasks you did <em>not</em> train</td><td>Catastrophic forgetting &mdash; the failure nobody looks for</td></tr>
+          <tr><td>Behavioural &amp; safety</td><td>Refusal rate, injection resistance, tone, format compliance</td><td>Safety behaviour was tuned away along with everything else</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The middle row is the one skipped most often and the one that causes the worst incidents. A model tuned to extract invoice fields brilliantly, which has lost the ability to say "this document is not an invoice", is a net negative.</p>
+
+    <h3>The gate: written before the run</h3>
+<pre><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> Gate:
+    <span class="s">"""Pre-registered thresholds. Frozen: you cannot 'adjust' these after seeing results."""</span>
+    task_min_delta: float      = +0.02   <span class="c"># must BEAT baseline by 2pp</span>
+    capability_max_drop: float = 0.01    <span class="c"># may lose at most 1pp on untrained tasks</span>
+    refusal_band: tuple        = (0.03, 0.15)
+    format_min: float          = 0.995
+    p95_latency_ms: int        = 800
+    cost_per_task_max: float   = 0.004
+    injection_resistance_min: float = 0.95
+
+<span class="k">def</span> evaluate_gate(gate: Gate, baseline: dict, candidate: dict) -&gt; dict:
+    checks = {
+      <span class="s">"task"</span>:        candidate[<span class="s">"task"</span>] - baseline[<span class="s">"task"</span>] &gt;= gate.task_min_delta,
+      <span class="s">"capability"</span>:  baseline[<span class="s">"capability"</span>] - candidate[<span class="s">"capability"</span>] &lt;= gate.capability_max_drop,
+      <span class="s">"refusal"</span>:     gate.refusal_band[0] &lt;= candidate[<span class="s">"refusal_rate"</span>] &lt;= gate.refusal_band[1],
+      <span class="s">"format"</span>:      candidate[<span class="s">"format_validity"</span>] &gt;= gate.format_min,
+      <span class="s">"latency"</span>:     candidate[<span class="s">"p95_ms"</span>] &lt;= gate.p95_latency_ms,
+      <span class="s">"cost"</span>:        candidate[<span class="s">"cost_per_task"</span>] &lt;= gate.cost_per_task_max,
+      <span class="s">"injection"</span>:   candidate[<span class="s">"injection_resistance"</span>] &gt;= gate.injection_resistance_min,
+    }
+    failed = [k <span class="k">for</span> k, ok <span class="k">in</span> checks.items() <span class="k">if</span> <span class="k">not</span> ok]
+    <span class="k">return</span> {<span class="s">"pass"</span>: <span class="k">not</span> failed, <span class="s">"failed"</span>: failed, <span class="s">"checks"</span>: checks}
+
+
+<span class="k">def</span> contamination_check(train_texts, test_texts, n=13) -&gt; dict:
+    <span class="s">"""Run this on the FINAL dataset, not the one you meant to use."""</span>
+    <span class="k">def</span> grams(t):
+        w = t.lower().split()
+        <span class="k">return</span> {tuple(w[i:i+n]) <span class="k">for</span> i <span class="k">in</span> range(max(len(w)-n+1, 0))}
+    test_grams = set().union(*(grams(t) <span class="k">for</span> t <span class="k">in</span> test_texts)) <span class="k">if</span> test_texts <span class="k">else</span> set()
+    hits = [t[:80] <span class="k">for</span> t <span class="k">in</span> train_texts <span class="k">if</span> grams(t) &amp; test_grams]
+    <span class="k">return</span> {<span class="s">"contaminated"</span>: len(hits), <span class="s">"examples"</span>: hits[:5],
+            <span class="s">"clean"</span>: <span class="k">not</span> hits}
+</pre>
+<p class="caption">Freezing the gate is a social control as much as a technical one. Thresholds decided after seeing a disappointing number are not thresholds.</p>
+
+    <h3>Judging, contamination, and the honest baseline</h3>
+    <p><strong>Judges.</strong> Use a different model family from the one you tuned &mdash; a model judging its own descendants shares their blind spots. Calibrate against human labels (Module 2.5), and control position and verbosity bias.</p>
+    <p><strong>Contamination.</strong> Assume any public benchmark is contaminated in the base model's pretraining. Public benchmarks are useful for detecting <em>regression</em> relative to the same base model, not for claiming absolute capability. Your own held-out set, built from your own data after decontamination, is the number that means something.</p>
+    <p><strong>Baseline.</strong> Compare against the incumbent as actually deployed &mdash; same prompt, same params, same retrieval, same context lengths. A tuned model that beats a strawman prompt has proved nothing.</p>
+
+    <h3>Shadow, canary, rollback</h3>
+    <p>Run the candidate on real production inputs without serving its output; compare distributions and spot-check disagreements. Then canary at 1% &rarr; 10% &rarr; 50%, with automatic rollback wired to the gate metrics plus one business metric. Rollback must include the model version pin, the prompt version, and the serving config &mdash; not just the application deploy. Module 6.6 builds this out.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Only the trained task measured</b><span>Regression ships undetected.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Thresholds set after seeing results</b><span>The gate becomes a formality.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Judge from the same model family</b><span>Correlated blind spots inflate the score.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Benchmark contamination treated as a real score</b><span>Absolute claims from a contaminated benchmark are meaningless.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Strawman baseline</b><span>Beating a bad prompt is not evidence.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Canary without automatic rollback</b><span>Relies on a human noticing at 3&nbsp;a.m.</span></div></li>
+      <li><span class="mk">F7</span><div><b>No input-drift monitoring</b><span>The model was validated on last quarter's distribution and nobody is watching this quarter's.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ BUILDS ============ -->
+<section class="mod" id="builds">
+  <div class="wide">
+    <div class="mod-head">
+      <div class="mod-num">MILESTONE BUILDS</div>
+      <h2>One Afternoon on a Laptop GPU, One Quarter on the Bill</h2>
+      <p class="sub">The toy build shows you the mechanics and the forgetting. The production build is the one with a number attached that finance will recognise.</p>
+    </div>
+
+    <div class="projects">
+      <div class="card">
+        <div class="tier">Toy &middot; Hello World</div>
+        <h4>QLoRA on One Consumer GPU</h4>
+        <p>Adapt a small open model to a narrow format or style task on a single 12&ndash;16&#8239;GB card, in under an hour of training.</p>
+        <ol>
+          <li>Build 500&ndash;1,000 curated examples &mdash; including at least 50 refusals and 100 general-instruction examples.</li>
+          <li>Render with <code>apply_chat_template</code>, mask prompt tokens, then <em>decode one example and read it</em>.</li>
+          <li>Run <code>dedupe</code> and <code>decontaminate</code> before training. Note how many examples they remove.</li>
+          <li>Train three variants: r=8 attention-only, r=16 attention-only, r=16 attention+MLP. Compare.</li>
+          <li>Evaluate all three on the task set <em>and</em> on 50 general instructions the model never trained on.</li>
+        </ol>
+        <div class="ship"><b>Done when:</b> the r=16 attention+MLP adapter clearly beats attention-only on the task, and you can quantify what all three lost on the general set.<br><b>Effort:</b> one focused day. <b>Deps:</b> transformers, peft, bitsandbytes, trl.</div>
+      </div>
+
+      <div class="card prod">
+        <div class="tier">Production &middot; Enterprise</div>
+        <h4>Frontier-Model Displacement on a High-Volume Task</h4>
+        <p>Take one narrow, high-QPS task currently served by a frontier model &mdash; routing, classification, extraction, or summarisation to a fixed template &mdash; and move it to a tuned small model without losing quality.</p>
+        <ol>
+          <li><b>Qualify it.</b> Run <code>breakeven</code> with real volume and real maintenance cost. If it does not pay back inside two quarters, stop here and write that down.</li>
+          <li><b>Baseline honestly.</b> Measure the incumbent as deployed on a decontaminated held-out set. This number is the thing you must beat.</li>
+          <li><b>Data flywheel.</b> Harvest inputs and verified outputs from production traces; dedupe, decontaminate, redact PII, balance, and add refusals. Version the dataset.</li>
+          <li><b>Train and select.</b> QLoRA with attention+MLP targets, small hyperparameter sweep, model selection on the validation set only.</li>
+          <li><b>Serve.</b> Merge, quantize (AWQ or fp8), quantize the KV cache, and re-run the full gate on the <em>quantized merged</em> artifact &mdash; not the training checkpoint.</li>
+          <li><b>Roll out.</b> Shadow traffic, then 1/10/50% canary with automatic rollback on the pre-registered gate, and a cost dashboard attributing spend per feature per day.</li>
+          <li><b>Own it.</b> Schedule re-training per base-model generation, monitor input drift, and keep the incumbent path warm as the rollback target.</li>
+        </ol>
+        <div class="ship"><b>Non-functional targets:</b> task quality within noise of the incumbent &middot; &ge;10&times; unit-cost reduction &middot; capability regression &le;1pp on untrained tasks &middot; documented, tested rollback path.<br><b>Effort:</b> one quarter including the rollout.</div>
+      </div>
+    </div>
+
+    <div class="roi">
+      <div class="rule-label">Business &amp; daily value</div>
+      <p style="margin-top:12px"><strong>Where the money is.</strong> On a genuinely narrow, high-volume task, a tuned small model routinely lands 10&ndash;30&times; cheaper per call with materially lower latency. The saving is real and recurring, which makes it one of the few GenAI investments with a payback period you can actually compute. It also unlocks deployments a hosted API cannot serve at all &mdash; on-premises, air-gapped, or under data-residency constraints &mdash; which is sometimes worth more than the cost saving.</p>
+      <p><strong>Where the risk is.</strong> An owned model is a service with a lifecycle, not an artifact. It needs an owner, a retraining schedule, drift monitoring, and a rollback path. Teams that model only the training cost discover the maintenance cost a year later, usually when the base model they built on is deprecated.</p>
+      <p><strong>What you get personally.</strong> Even if you never ship a tune, this phase changes how you read model cards and benchmark claims. You will recognise the contamination question, the missing capability-regression column, and the fine-tuning proposal that should have been a retrieval project &mdash; which is the most common expensive mistake in the field.</p>
+    </div>
+
+    <div class="rule-label" style="margin-top:44px">Before moving to Phase 5</div>
+    <ol class="checks">
+      <li>State the one-line rule separating what fine-tuning fixes from what retrieval fixes.</li>
+      <li>Name three signals that justify fine-tuning and three that mean you have a different problem.</li>
+      <li>Explain the chat-template failure mode and how you would catch it in five minutes.</li>
+      <li>Write &Delta;W = BA with correct shapes, and say why B is initialised to zero.</li>
+      <li>Explain why attention-only <code>target_modules</code> underperforms, and what to check to catch it.</li>
+      <li>Say where quantization damage shows up first, and design an evaluation that would find it.</li>
+      <li>Explain what &beta; controls in DPO and what happens when it is too low.</li>
+      <li>List the three evaluation layers and say which one teams skip.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section-close">
+  <div class="wrap">
+    <p class="colophon">
+      GenAI Mastery Track &middot; Phase 04 of 06 &middot; Rev. 2026.08<br>
+      Next: <strong>Phase 5 &mdash; Agentic Workflows &amp; Multi-Modal.</strong> Tool calling as API design, the ReAct loop built by hand, memory and state, multi-agent orchestration, and vision and audio pipelines.
+    </p>
+  </div>
+</section>
+<nav style="max-width:760px;margin:0 auto;padding:0 26px 70px;display:flex;flex-wrap:wrap;gap:18px;font-family:'IBM Plex Mono',monospace;font-size:12px"><a href="phase-3-advanced-rag.html">&#8592; Phase 03: Advanced RAG Architecture</a>
+<a href="../index.html">Track map</a>
+<a href="phase-5-agents-multimodal.html">Phase 05: Agentic Workflows & Multi-Modal &#8594;</a></nav>
+
+</body>
+</html>

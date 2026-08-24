@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phase 1 of the GenAI Mastery Track — Tokens, embeddings, attention, context, sampling">
+<meta name="color-scheme" content="light dark">
+<title>Phase One — Foundational Mechanics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Newsreader:opsz,wght@6..72,300..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F6F2F4; --surface:#FFFFFF; --surface-2:#EFE7EB;
+  --ink:#1B1317; --ink-2:#5E5157; --ink-3:#8A7B82;
+  --line:#DED2D8; --line-strong:#C6B4BD;
+  --accent:#8E2A5B; --accent-soft:#F5E2EC;
+  --prod:#1C6B6E; --prod-soft:#DCEBEB;
+  --warn:#8A5712; --warn-soft:#F6EBD8;
+  --code-bg:#211A1E; --code-ink:#EFE4EA; --code-dim:#9C8B93; --code-key:#E97FAF; --code-str:#7FC9C6;
+  --shadow:0 1px 2px rgba(27,19,23,.05), 0 8px 24px -16px rgba(27,19,23,.22);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+    --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+    --line:#332A2F; --line-strong:#4A3E45;
+    --accent:#E97FAF; --accent-soft:#3A1E2C;
+    --prod:#63C8C4; --prod-soft:#12333A;
+    --warn:#D9A64A; --warn-soft:#33260F;
+    --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141014; --surface:#1C171B; --surface-2:#241D22;
+  --ink:#F1E9ED; --ink-2:#AC9BA3; --ink-3:#87767E;
+  --line:#332A2F; --line-strong:#4A3E45;
+  --accent:#E97FAF; --accent-soft:#3A1E2C;
+  --prod:#63C8C4; --prod-soft:#12333A;
+  --warn:#D9A64A; --warn-soft:#33260F;
+  --code-bg:#100C0F; --code-ink:#EFE4EA; --code-dim:#7E6E76; --code-key:#E97FAF; --code-str:#63C8C4;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Newsreader",Georgia,serif;font-size:17.5px;line-height:1.68;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{font-family:"Archivo","Helvetica Neue",Arial,sans-serif;font-variation-settings:"wdth" 114;
+  text-wrap:balance;margin:0;line-height:1.12;letter-spacing:-.015em}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+p{margin:0 0 1.05em}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 26px}
+.wide{max-width:1000px;margin:0 auto;padding:0 26px}
+
+.rule-label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:14px}
+.rule-label::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* masthead */
+.masthead{padding:70px 0 38px;border-bottom:1px solid var(--line)}
+.crumb{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:24px}
+h1{font-size:clamp(38px,6.6vw,64px);font-variation-settings:"wdth" 122;font-weight:800;letter-spacing:-.035em;max-width:15ch}
+.deck{font-size:20px;color:var(--ink-2);max-width:58ch;margin-top:22px}
+.masthead .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4px 9px;
+  border:1px solid var(--line-strong);color:var(--ink-2);border-radius:2px}
+
+/* toc */
+.toc{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.toc .inner{display:flex;gap:3px;overflow-x:auto;padding:9px 26px;max-width:1000px;margin:0 auto}
+.toc a{font-family:"IBM Plex Mono",monospace;font-size:11.5px;text-decoration:none;color:var(--ink-2);
+  white-space:nowrap;padding:6px 10px;border-radius:3px}
+.toc a:hover{background:var(--surface-2);color:var(--ink)}
+.toc a b{color:var(--accent);font-weight:600}
+
+/* module */
+.mod{padding:66px 0 10px;scroll-margin-top:54px}
+.mod-head{border-top:3px solid var(--accent);padding-top:16px;margin-bottom:26px}
+.mod-num{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
+.mod h2{font-size:clamp(28px,4.2vw,40px);font-weight:750;font-variation-settings:"wdth" 118;margin-top:12px;max-width:18ch}
+.mod .sub{font-size:19px;color:var(--ink-2);font-style:italic;margin-top:14px;max-width:56ch}
+
+h3{font-size:22px;font-weight:700;font-variation-settings:"wdth" 108;margin:38px 0 14px}
+h4{font-size:16.5px;font-weight:650;font-variation-settings:"wdth" 104;margin:28px 0 9px;color:var(--ink)}
+
+/* layer 1 callout */
+.layer1{background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;
+  padding:22px 24px 18px;margin:26px 0 32px}
+.layer1 .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);display:block;margin-bottom:12px}
+.layer1 p{margin-bottom:.85em}
+.layer1 p:last-child{margin-bottom:0}
+
+.layer2tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin:34px 0 6px;display:flex;align-items:center;gap:14px}
+.layer2tag::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* code */
+pre{background:var(--code-bg);color:var(--code-ink);font-family:"IBM Plex Mono",monospace;
+  font-size:13px;line-height:1.6;padding:18px 20px;overflow-x:auto;margin:20px 0;
+  border:1px solid var(--line);border-radius:3px;tab-size:2}
+pre .c{color:var(--code-dim)}
+pre .k{color:var(--code-key)}
+pre .s{color:var(--code-str)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.86em;background:var(--surface-2);
+  padding:1px 5px;border-radius:2px;color:var(--ink)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.caption{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin:-12px 0 24px;line-height:1.6}
+
+/* formula */
+.formula{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:16px 20px;margin:22px 0;font-family:"IBM Plex Mono",monospace;font-size:14.5px;
+  overflow-x:auto;line-height:1.9}
+.formula em{color:var(--ink-3);font-style:normal;font-size:12px;display:block;margin-top:8px;
+  font-family:"Newsreader",serif;font-size:15px;line-height:1.5}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-family:"Archivo",sans-serif;font-size:14.5px;
+  font-variation-settings:"wdth" 100;background:var(--surface)}
+th{text-align:left;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500;padding:11px 14px;
+  border-bottom:1px solid var(--line-strong);white-space:nowrap;background:var(--surface-2)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;font-size:13px;white-space:nowrap}
+
+/* failure modes */
+.fails{list-style:none;padding:0;margin:22px 0;border-top:1px solid var(--line)}
+.fails li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:26px 1fr;gap:14px}
+.fails .mk{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--warn);padding-top:4px;font-weight:600}
+.fails b{font-family:"Archivo",sans-serif;font-size:15.5px;font-weight:650;font-variation-settings:"wdth" 104;
+  display:block;margin-bottom:4px;color:var(--ink)}
+.fails span{font-size:15.5px;color:var(--ink-2);line-height:1.55}
+
+/* note */
+.note{background:var(--surface-2);border-left:3px solid var(--prod);padding:15px 19px;margin:22px 0;
+  font-size:16px;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.note p:last-child{margin-bottom:0}
+
+/* projects */
+.projects{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);
+  padding:22px;box-shadow:var(--shadow)}
+.card.prod{border-top-color:var(--prod)}
+.tier{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent)}
+.card.prod .tier{color:var(--prod)}
+.card h4{font-size:18px;font-weight:700;margin:10px 0 0}
+.card p{font-size:15.5px;color:var(--ink-2);margin-top:10px}
+.card ol,.card ul{margin:12px 0 0;padding-left:18px;font-size:15px;color:var(--ink-2);line-height:1.55}
+.card li{margin-bottom:6px}
+.ship{margin-top:15px;padding-top:12px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+.ship b{color:var(--ink-2);font-weight:500}
+
+.roi{background:var(--surface-2);border-left:3px solid var(--accent);padding:20px 24px;margin:26px 0}
+.roi p:last-child{margin-bottom:0}
+
+.checks{list-style:none;padding:0;margin:20px 0;counter-reset:c}
+.checks li{position:relative;padding:11px 0 11px 38px;border-bottom:1px solid var(--line);
+  font-size:16px;color:var(--ink-2)}
+.checks li::before{counter-increment:c;content:counter(c,decimal-leading-zero);position:absolute;left:0;top:13px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--accent);font-weight:600}
+
+.section-close{padding:58px 0 90px}
+.colophon{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.7}
+
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap,.wide{padding:0 18px}
+  .toc .inner{padding:9px 18px}
+  .projects{grid-template-columns:1fr}
+  pre{font-size:12px;padding:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p style="margin:0 0 18px"><a href="../index.html" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none">&#8592;&nbsp; Track map</a></p>
+    <div class="crumb">GenAI Mastery Track &nbsp;/&nbsp; Phase 01 of 06</div>
+    <h1>Foundational Mechanics</h1>
+    <p class="deck">Tokens, embeddings, attention, context, and sampling &mdash; derived rather than described. Every production incident in the later phases is a consequence of something on this page.</p>
+    <div class="meta">
+      <span class="chip">5 modules</span>
+      <span class="chip">~2 weeks @ 8h</span>
+      <span class="chip">Python 3.11+ &middot; NumPy &middot; no frameworks</span>
+      <span class="chip">2 milestone builds</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Module navigation">
+  <div class="inner">
+    <a href="#m11"><b>1.1</b> &nbsp;Tokenization</a>
+    <a href="#m12"><b>1.2</b> &nbsp;Embeddings</a>
+    <a href="#m13"><b>1.3</b> &nbsp;Attention</a>
+    <a href="#m14"><b>1.4</b> &nbsp;Context &amp; KV Cache</a>
+    <a href="#m15"><b>1.5</b> &nbsp;Latent Space &amp; Sampling</a>
+    <a href="#builds"><b>&#9670;</b> &nbsp;Milestone Builds</a>
+  </div>
+</nav>
+
+<!-- ============ 1.1 ============ -->
+<section class="mod" id="m11">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 1.1</div>
+      <h2>Tokenization &amp; the Byte-Pair Frontier</h2>
+      <p class="sub">The model never sees your text. It sees integers drawn from a fixed vocabulary &mdash; and almost every "the model is stupid" bug traces back to that gap.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Imagine you can only build with a fixed box of LEGO pieces &mdash; about 100,000 different shapes, decided before you were born. Common shapes like <em>the</em>, <em>ing</em>, and <em>&nbsp;is</em> are single ready-made pieces. Rare things like your friend's surname aren't in the box, so you build them out of tiny one-letter bricks stuck together.</p>
+      <p>Two consequences follow immediately. First, you get charged by the <strong>piece</strong>, not by the idea &mdash; so a sentence in a language the box wasn't designed for costs three times as much to build, even though it says the same thing. Second, once a word is a single fused piece, you can't see the letters inside it any more. Ask how many <em>r</em>s are in "strawberry" and you're asking someone to count studs on a brick they only ever handled whole.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Why not characters, why not words</h3>
+    <p>Tokenization is a compression decision made under two hard constraints. Character-level vocabularies are tiny and never fail on unseen input, but they make sequences roughly 4&times; longer &mdash; and since attention is quadratic in sequence length (Module 1.3), that is a 16&times; cost multiplier on the attention matrix. Word-level vocabularies give short sequences but require an unbounded vocabulary and produce out-of-vocabulary failures on every typo, name, and URL.</p>
+    <p>Byte-Pair Encoding sits between them: it starts from a complete, finite alphabet (the 256 byte values) and greedily learns which adjacent pairs are worth fusing. Because it starts from bytes, it can encode any Unicode string that will ever exist &mdash; there is no <code>UNK</code> token in a byte-level BPE model, ever.</p>
+
+    <h3>The algorithm, precisely</h3>
+    <p><strong>Training</strong> produces an ordered list of merge rules. Initialise the vocabulary to the 256 byte values. Count the frequency of every adjacent symbol pair in the corpus, merge the most frequent pair into a new symbol, append it to the vocabulary, and repeat until the vocabulary reaches its target size. The output is a merge table where <em>order matters</em>.</p>
+    <p><strong>Encoding</strong> replays those merges in learned order against new text. This is why encoding is deterministic and why the merge table, not a dictionary lookup, is the real artifact.</p>
+
+<pre><span class="c"># A complete, working byte-level BPE. Training and encoding, no dependencies.</span>
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+<span class="k">def</span> get_pair_counts(ids_list: list[list[int]]) -&gt; Counter:
+    counts = Counter()
+    <span class="k">for</span> ids <span class="k">in</span> ids_list:
+        counts.update(zip(ids, ids[1:]))          <span class="c"># every adjacent pair</span>
+    <span class="k">return</span> counts
+
+<span class="k">def</span> merge(ids: list[int], pair: tuple[int, int], new_id: int) -&gt; list[int]:
+    out, i = [], 0
+    <span class="k">while</span> i &lt; len(ids):
+        <span class="k">if</span> i &lt; len(ids) - 1 <span class="k">and</span> (ids[i], ids[i + 1]) == pair:
+            out.append(new_id); i += 2
+        <span class="k">else</span>:
+            out.append(ids[i]); i += 1
+    <span class="k">return</span> out
+
+<span class="k">def</span> train_bpe(words: list[str], vocab_size: int) -&gt; dict[tuple[int, int], int]:
+    <span class="s">"""words: pre-tokenized chunks. Merges never cross chunk boundaries."""</span>
+    <span class="k">assert</span> vocab_size &gt; 256, <span class="s">"vocab must exceed the 256 base bytes"</span>
+    corpus = [list(w.encode(<span class="s">"utf-8"</span>)) <span class="k">for</span> w <span class="k">in</span> words]
+    merges: dict[tuple[int, int], int] = {}
+    <span class="k">for</span> new_id <span class="k">in</span> range(256, vocab_size):
+        counts = get_pair_counts(corpus)
+        <span class="k">if</span> <span class="k">not</span> counts:
+            <span class="k">break</span>
+        best = max(counts, key=counts.get)
+        <span class="k">if</span> counts[best] &lt; 2:                       <span class="c"># nothing left worth fusing</span>
+            <span class="k">break</span>
+        corpus = [merge(ids, best, new_id) <span class="k">for</span> ids <span class="k">in</span> corpus]
+        merges[best] = new_id
+    <span class="k">return</span> merges
+
+<span class="k">def</span> encode(text: str, merges: dict[tuple[int, int], int]) -&gt; list[int]:
+    ids = list(text.encode(<span class="s">"utf-8"</span>))
+    <span class="k">while</span> len(ids) &gt;= 2:
+        pairs = set(zip(ids, ids[1:]))
+        <span class="c"># apply the EARLIEST-learned applicable merge — order is the algorithm</span>
+        candidate = min(pairs, key=<span class="k">lambda</span> p: merges.get(p, float(<span class="s">"inf"</span>)))
+        <span class="k">if</span> candidate <span class="k">not</span> <span class="k">in</span> merges:
+            <span class="k">break</span>
+        ids = merge(ids, candidate, merges[candidate])
+    <span class="k">return</span> ids
+</pre>
+<p class="caption">The whole of BPE. Production tokenizers add a pretokenization regex, a special-token registry, and a Rust implementation &mdash; not a different algorithm.</p>
+
+    <h3>Pretokenization: the detail that surprises people</h3>
+    <p>Before BPE runs, text is split by a regex so that merges cannot cross word or punctuation boundaries. In the GPT-family pattern, <strong>leading whitespace attaches to the following word</strong>: <code>" the"</code> is one token, and <code>"the"</code> (no space) is a different token with a different embedding.</p>
+    <p>This has a direct operational consequence. If your prompt ends with a trailing space &mdash; <code>"Answer: "</code> &mdash; you have committed the model to continuing from a token boundary that almost never appears in training, because the natural next token would have been <code>" Paris"</code> <em>with</em> its space. Quality degrades measurably. Strip trailing whitespace from prompts; it costs nothing and removes a whole class of mystery.</p>
+
+    <h3>Vocabulary size is an economic decision</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Larger vocabulary</th><th>Smaller vocabulary</th></tr></thead>
+        <tbody>
+          <tr><td>Shorter sequences &rarr; quadratically cheaper attention</td><td>Longer sequences &rarr; more attention cost</td></tr>
+          <tr><td>Bigger embedding matrix (V&times;d) and output softmax</td><td>Cheaper embedding and softmax layers</td></tr>
+          <tr><td>Rare tokens see fewer training updates &rarr; weak embeddings</td><td>Every token is well-trained</td></tr>
+          <tr><td>Better multilingual and code coverage</td><td>Non-English fragments toward raw bytes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Modern frontier tokenizers land around 100k&ndash;256k entries, with the growth driven almost entirely by multilingual and code coverage rather than English.</p>
+
+    <h3>Token economics you can compute today</h3>
+    <div class="formula">
+      cost = (n_input &times; price_in) + (n_output &times; price_out)<br>
+      n_tokens &asymp; chars / chars_per_token<br>
+      <em>English prose runs ~3.7&ndash;4.0 characters per token. Code runs ~3.0. Devanagari, Thai, and Arabic frequently run below 1.5 &mdash; the same sentence can cost 2&ndash;4&times; more in tokens than its English translation.</em>
+    </div>
+    <p>Note also the asymmetry: output tokens typically cost several times more than input tokens, <em>and</em> output is generated serially (Module 1.4), so it dominates latency too. "Be concise" in a system prompt is a cost control, not a style preference.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Character-level blindness</b><span>Counting letters, reversing strings, spotting rhymes, and strict character-count constraints all fail because the unit of perception is the token. <em>Fix:</em> do character work in code, not in the model.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Multilingual cost inflation</b><span>A support system priced on English volume can quadruple in cost when it launches in a script the tokenizer handles badly. <em>Fix:</em> measure tokens-per-character per language before you forecast spend.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Number fragmentation</b><span>"1234" may tokenize as <code>12|34</code> in one context and <code>1|234</code> in another, so digit place value is inconsistent across examples &mdash; a real source of arithmetic errors. <em>Fix:</em> delegate arithmetic to a tool (Phase 5).</span></div></li>
+      <li><span class="mk">F4</span><div><b>Glitch tokens</b><span>Tokens present in the vocabulary but nearly absent from training data retain near-random embeddings and produce bizarre behaviour. Rare, but a real class of adversarial input.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Trailing-whitespace prompts</b><span>Described above. Silent, consistent quality loss.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Assuming tokens transfer across models</b><span>Token counts are tokenizer-specific. A budget computed with one vendor's tokenizer is wrong for another &mdash; sometimes by 20%.</span></div></li>
+    </ol>
+
+    <div class="note"><p><b>Daily use:</b> keep a one-line token counter bound to a shortcut. Before you argue about whether a prompt is too long, measure it. Most "we need a bigger context window" conversations end when someone actually counts.</p></div>
+  </div>
+</section>
+
+<!-- ============ 1.2 ============ -->
+<section class="mod" id="m12">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 1.2</div>
+      <h2>Embeddings &amp; Vector Semantics</h2>
+      <p class="sub">Meaning becomes geometry. Get the metric, the normalization, or the versioning wrong and your retrieval degrades silently &mdash; never loudly.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>Picture a gigantic city where every word and sentence has a house. The city planner has one rule: <strong>things that mean similar things must live near each other.</strong> So <em>cat</em>, <em>kitten</em>, and <em>feline</em> are on the same street, <em>bicycle</em> is across town, and <em>dog</em> is a couple of blocks from <em>cat</em> &mdash; close, but not neighbours.</p>
+      <p>Now searching stops being about matching letters. When someone asks "how do I look after my pet?", you don't hunt for those exact words &mdash; you go to that address and knock on the nearest doors. That is the entire idea behind semantic search. The catch is that the city has 1,536 dimensions instead of two, and "nearby" has to be defined very carefully, because measuring distance the wrong way sends you to the wrong neighbourhood.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Two different things are called "embeddings"</h3>
+    <p>Keep these separate or Phase 3 will confuse you:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th></th><th>Token embeddings</th><th>Text embeddings</th></tr></thead>
+        <tbody>
+          <tr><td>What</td><td>Rows of the model's input matrix <code>E &isin; R^(V&times;d)</code></td><td>A single vector for a whole passage, from a dedicated encoder model</td></tr>
+          <tr><td>Context</td><td>Static per token ID before layer 1</td><td>Contextual &mdash; the whole passage shapes it</td></tr>
+          <tr><td>Used for</td><td>Feeding the transformer</td><td>Retrieval, clustering, dedup, classification</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The transformer's internal hidden states <em>are</em> contextual token representations &mdash; that is precisely what attention produces &mdash; but a purpose-trained embedding model with a contrastive objective will beat mean-pooled hidden states at retrieval every time. Use the right tool.</p>
+
+    <h3>Similarity metrics, and why the choice is not free</h3>
+    <div class="formula">
+      dot(a,b) = &Sigma; a&#7522;b&#7522;<br>
+      cos(a,b) = dot(a,b) / (&Vert;a&Vert; &middot; &Vert;b&Vert;)<br>
+      &Vert;a &minus; b&Vert;&sup2; = &Vert;a&Vert;&sup2; + &Vert;b&Vert;&sup2; &minus; 2&middot;dot(a,b)<br>
+      <em>On unit-normalized vectors all three rank identically &mdash; cosine equals dot, and Euclidean distance is a monotone function of it. Off unit-norm they diverge sharply, because dot product rewards magnitude and some models encode confidence or term importance in magnitude.</em>
+    </div>
+    <p>The rule: <strong>use the metric the embedding model was trained with</strong>, and normalize consistently at index time and query time. Mixing normalized documents with un-normalized queries is a silent, corpus-wide recall loss that no error message will ever report.</p>
+
+    <h3>Anisotropy: why 0.82 similarity means nothing</h3>
+    <p>Learned embedding spaces are not isotropic &mdash; vectors concentrate in a narrow cone rather than spreading over the hypersphere. The practical effect is that two <em>unrelated</em> passages routinely score 0.75&ndash;0.85 cosine similarity. Engineers who set an absolute threshold (<code>if sim &gt; 0.8: it's relevant</code>) discover this the hard way.</p>
+
+<pre><span class="c"># Measure your corpus's baseline before trusting any threshold.</span>
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> normalize(X: np.ndarray) -&gt; np.ndarray:
+    <span class="k">return</span> X / np.linalg.norm(X, axis=-1, keepdims=<span class="k">True</span>).clip(min=1e-12)
+
+<span class="k">def</span> anisotropy_baseline(embeddings: np.ndarray, n: int = 2000, seed: int = 0) -&gt; dict:
+    <span class="s">"""Mean similarity between RANDOM pairs. This is your true zero point."""</span>
+    rng = np.random.default_rng(seed)
+    X = normalize(embeddings)
+    i = rng.integers(0, len(X), n)
+    j = rng.integers(0, len(X), n)
+    keep = i != j
+    sims = np.sum(X[i[keep]] * X[j[keep]], axis=1)
+    <span class="k">return</span> {<span class="s">"mean"</span>: float(sims.mean()),
+            <span class="s">"p95"</span>: float(np.percentile(sims, 95)),
+            <span class="s">"p99"</span>: float(np.percentile(sims, 99))}
+
+<span class="c"># If mean=0.78 and p99=0.91, then "0.80 is a strong match" is nonsense.</span>
+<span class="c"># Threshold on the p99 of random pairs, or better: rank, don't threshold.</span>
+</pre>
+<p class="caption">Run this once per corpus per embedding model. Store the numbers next to the index.</p>
+
+    <h3>Matryoshka embeddings and the storage lever</h3>
+    <p>Matryoshka Representation Learning trains the vector so that its <em>prefix</em> is itself a valid embedding. A 1536-dimension vector truncated to its first 256 dimensions (then re-normalized) retains most of its retrieval quality. That is a 6&times; cut in index memory and a 6&times; speedup in the distance computation.</p>
+    <p>The production pattern is <strong>adaptive retrieval</strong>: search a truncated, quantized index for the top ~200 candidates, then re-score those candidates with full-precision vectors. You pay full cost on 200 items instead of 50 million.</p>
+
+<pre><span class="k">def</span> matryoshka(X: np.ndarray, dims: int) -&gt; np.ndarray:
+    <span class="s">"""Truncate then RE-NORMALIZE. Skipping the re-normalize is the classic bug."""</span>
+    <span class="k">return</span> normalize(X[..., :dims])
+
+<span class="k">def</span> index_bytes(n_vectors: int, dims: int, dtype_bytes: int = 4) -&gt; float:
+    <span class="k">return</span> n_vectors * dims * dtype_bytes / 1e9   <span class="c"># GB, vectors only</span>
+
+<span class="c"># 50M chunks, 1536 dims, fp32  -&gt; 307 GB</span>
+<span class="c"># 50M chunks,  256 dims, int8  -&gt;  12.8 GB   (24x smaller, rerank recovers quality)</span>
+</pre>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Version drift in the index</b><span>Re-embedding half a corpus with a newer model produces an index where two incompatible geometries coexist. Similarity across them is meaningless. <em>Fix:</em> treat the embedding model as part of the index identity; a model change means a full rebuild behind a version flag.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Symmetric use of an asymmetric model</b><span>Many retrieval models expect distinct query and document prefixes or even separate encoders. Embedding both sides identically costs real recall. <em>Fix:</em> read the model card and follow its prompt template exactly.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Absolute similarity thresholds</b><span>See anisotropy. <em>Fix:</em> rank and cut by <code>k</code>, or calibrate the threshold against your own random-pair baseline.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Length bias</b><span>Long chunks average toward the corpus centroid and win on generic queries while answering nothing. <em>Fix:</em> constrain chunk length variance (Phase 3) and re-rank with a cross-encoder.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Semantic similarity mistaken for relevance</b><span>"How do I cancel my subscription?" is highly similar to "How do I start a subscription?" &mdash; and opposite in intent. Embeddings capture topic far better than they capture intent or negation. <em>Fix:</em> hybrid retrieval plus re-ranking, never dense-only.</span></div></li>
+    </ol>
+
+    <div class="note"><p><b>Daily use:</b> embeddings are the cheapest useful thing in this whole track. Near-duplicate detection across a document set, clustering support tickets to find the top five themes, and de-duplicating an eval set are all twenty-line scripts once you have an encoder and <code>normalize()</code>.</p></div>
+  </div>
+</section>
+
+<!-- ============ 1.3 ============ -->
+<section class="mod" id="m13">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 1.3</div>
+      <h2>Attention, Derived From Scratch</h2>
+      <p class="sub">One equation explains the capability, the cost curve, and the context limit simultaneously. Derive it once and the rest of the track stops being magic.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>A classroom is reading a sentence together, one student per word. To understand your own word, you shout a <strong>question</strong> to the room: "who here is a person doing something?" Every other student is wearing a <strong>name tag</strong> describing what they are, and holding a <strong>note card</strong> with what they actually know.</p>
+      <p>You look at all the name tags and score how well each one answers your question. Then you take a bit of everyone's note card &mdash; a lot from the students whose tags matched, almost nothing from the rest &mdash; and mix them into your new understanding of your own word.</p>
+      <p>Two rules make it work. Everyone does this simultaneously, so it's fast. And when the class is writing new text rather than reading, you're only allowed to look <em>backwards</em> &mdash; nobody gets to peek at words that haven't been written yet. That's it. Stack that ninety times and you have a language model.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>The equation and where every piece comes from</h3>
+    <p>Attention is a differentiable dictionary lookup. A hard lookup <code>d[key]</code> is not differentiable, so we soften it: score the query against every key, turn the scores into a probability distribution, and return the probability-weighted average of the values.</p>
+    <div class="formula">
+      Q = XW<sub>Q</sub> &nbsp;&nbsp; K = XW<sub>K</sub> &nbsp;&nbsp; V = XW<sub>V</sub><br><br>
+      Attention(Q,K,V) = softmax( QK&#7488; / &radic;d<sub>k</sub> + M ) V<br>
+      <em>X is the input (B&times;T&times;d). M is the causal mask &mdash; 0 on and below the diagonal, &minus;&infin; above it. The softmax runs over the key axis, so each row of the T&times;T matrix sums to 1: a distribution over "where this position is looking".</em>
+    </div>
+
+    <h4>Why divide by &radic;d<sub>k</sub></h4>
+    <p>If the components of <code>q</code> and <code>k</code> are independent with unit variance, then <code>q&middot;k</code> is a sum of d<sub>k</sub> such products, so its variance is d<sub>k</sub> and its typical magnitude scales as &radic;d<sub>k</sub>. With d<sub>k</sub>=128 the raw logits would routinely reach &plusmn;11, which drives softmax into saturation: one weight near 1, the rest near 0, and gradients near zero everywhere. Dividing by &radic;d<sub>k</sub> restores unit variance and keeps the softmax in its responsive region. It is a variance-control term, not a heuristic.</p>
+
+    <h4>Shapes, which is where implementations actually break</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Tensor</th><th>Shape</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>X</td><td class="num">B &times; T &times; d</td><td>batch, sequence, model dim</td></tr>
+          <tr><td>W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub></td><td class="num">d &times; d</td><td>split across h heads after projection</td></tr>
+          <tr><td>Q, K, V (per head)</td><td class="num">B &times; h &times; T &times; d<sub>h</sub></td><td>d<sub>h</sub> = d / h</td></tr>
+          <tr><td>Scores</td><td class="num">B &times; h &times; T &times; T</td><td>the quadratic term &mdash; this is the memory wall</td></tr>
+          <tr><td>Output</td><td class="num">B &times; T &times; d</td><td>heads concatenated, then W<sub>O</sub></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><span class="c"># Multi-head causal self-attention, complete, NumPy only.</span>
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> softmax(x: np.ndarray, axis: int = -1) -&gt; np.ndarray:
+    x = x - x.max(axis=axis, keepdims=<span class="k">True</span>)      <span class="c"># overflow guard, no math change</span>
+    e = np.exp(x)
+    <span class="k">return</span> e / e.sum(axis=axis, keepdims=<span class="k">True</span>)
+
+<span class="k">def</span> causal_mask(T: int) -&gt; np.ndarray:
+    <span class="s">"""0 where attention is allowed, -inf where it must not look."""</span>
+    <span class="k">return</span> np.triu(np.full((T, T), -np.inf), k=1)
+
+<span class="k">def</span> mha(X, Wq, Wk, Wv, Wo, n_heads: int):
+    B, T, d = X.shape
+    dh = d // n_heads
+    <span class="k">assert</span> d % n_heads == 0, <span class="s">"d must divide evenly into heads"</span>
+
+    <span class="k">def</span> split(M):                                  <span class="c"># (B,T,d) -&gt; (B,h,T,dh)</span>
+        <span class="k">return</span> M.reshape(B, T, n_heads, dh).transpose(0, 2, 1, 3)
+
+    Q, K, V = split(X @ Wq), split(X @ Wk), split(X @ Wv)
+
+    scores = Q @ K.transpose(0, 1, 3, 2) / np.sqrt(dh)   <span class="c"># (B,h,T,T)</span>
+    scores = scores + causal_mask(T)                     <span class="c"># mask BEFORE softmax</span>
+    weights = softmax(scores, axis=-1)                   <span class="c"># rows sum to 1</span>
+
+    ctx = weights @ V                                    <span class="c"># (B,h,T,dh)</span>
+    ctx = ctx.transpose(0, 2, 1, 3).reshape(B, T, d)     <span class="c"># concat heads</span>
+    <span class="k">return</span> ctx @ Wo, weights                          <span class="c"># return weights to visualize</span>
+</pre>
+<p class="caption">Masking after softmax instead of before is the single most common implementation bug &mdash; it leaks probability mass to future tokens and trains a model that cheats.</p>
+
+    <h3>Multi-head: why not one big head</h3>
+    <p>Splitting into h heads gives the model h independent representation subspaces, each free to specialize. Interpretability work has identified recurring specializations &mdash; previous-token heads, syntactic-dependency heads, and induction heads that implement the pattern "<em>A B &hellip; A &rarr; B</em>", which is the mechanistic substrate of in-context learning (Module 2.2). The parameter count is identical to single-head attention at the same d; you are buying <em>structure</em>, not capacity.</p>
+
+    <h3>MHA &rarr; MQA &rarr; GQA: an inference-cost story</h3>
+    <p>At inference the bottleneck is not FLOPs, it is the memory bandwidth needed to stream the KV cache (Module 1.4). Multi-Query Attention keeps h query heads but a single shared K and V head, shrinking the cache by a factor of h &mdash; at some quality cost. Grouped-Query Attention interpolates: <code>g</code> KV heads shared across h query heads, cache reduced by h/g, quality close to full MHA. Essentially every current production model uses GQA. This is why an architecture diagram is also a cost diagram.</p>
+
+    <h3>The complexity that sets your bill</h3>
+    <div class="formula">
+      time &nbsp;&nbsp;&asymp; O(T&sup2; &middot; d)&nbsp;&nbsp; per layer<br>
+      memory &asymp; O(T&sup2; &middot; h)&nbsp;&nbsp; for the naive score matrix<br>
+      <em>Doubling context quadruples attention work. At T = 128k, a materialized T&times;T score matrix per head is far beyond any GPU &mdash; which is why nobody materializes it.</em>
+    </div>
+    <p><strong>FlashAttention</strong> is the reason long context became affordable. It computes attention in tiles that fit in on-chip SRAM and uses an online (streaming) softmax to accumulate results without ever writing the T&times;T matrix to high-bandwidth memory. The mathematics is unchanged and the output is identical; the memory complexity drops from O(T&sup2;) to O(T) and the kernel becomes IO-bound rather than memory-capacity-bound. Time complexity is still quadratic &mdash; long context is <em>cheaper</em>, not <em>free</em>.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Mask applied after softmax</b><span>Probability leaks to future positions. Training appears to succeed; generation is incoherent. <em>Fix:</em> additive &minus;&infin; mask before softmax, always.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Missing the &radic;d<sub>k</sub> scale</b><span>Softmax saturates, gradients vanish, loss plateaus early with no error raised.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Attention sinks</b><span>Models dump excess attention mass on the first token as a no-op. Evicting early tokens from a long-running context therefore destabilizes generation far more than their content warrants &mdash; the fix in streaming systems is to pin the first few tokens.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Reading attention weights as explanations</b><span>High attention weight is not evidence of causal importance. Attention maps are a debugging aid, not an interpretability result.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Budgeting context linearly</b><span>"We doubled the context, so it will cost twice as much" is wrong for prefill. Compute quadruples; only the memory of the KV cache grows linearly.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 1.4 ============ -->
+<section class="mod" id="m14">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 1.4</div>
+      <h2>Context Windows &amp; the KV Cache</h2>
+      <p class="sub">The mental model that explains every latency number you will ever be asked about: prefill is compute-bound, decode is bandwidth-bound, and the cache is what stands between them.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>The model has a whiteboard, and everything it currently knows is written on it. It has no memory outside that board &mdash; wipe it and the conversation never happened.</p>
+      <p>To write the next word, it re-reads the whole board. Which sounds exhausting, and it would be, so it keeps a stack of sticky notes: once it has read a word and worked out what that word contributes, it writes that on a sticky note and never re-does the work. Reading a long board the first time is slow. After that, each new word only needs one new sticky note.</p>
+      <p>That is the whole trick, and it explains something you have felt: the pause before the answer starts is <strong>reading the board</strong>. The speed the words then appear at is <strong>adding sticky notes</strong>. They are different jobs, limited by different things, and you fix them differently.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>Position: how order enters a permutation-invariant operation</h3>
+    <p>Attention as written in Module 1.3 has no notion of order &mdash; shuffle the tokens and the output set is unchanged. Position must be injected. The evolution runs: learned absolute embeddings (simple, no extrapolation) &rarr; sinusoidal encodings &rarr; <strong>RoPE</strong>, which is now standard.</p>
+    <p>RoPE rotates each 2-dimensional slice of <code>q</code> and <code>k</code> by an angle proportional to the token's absolute position. Because a dot product between two rotated vectors depends only on the <em>difference</em> of the rotation angles, the attention score becomes a function of <strong>relative</strong> distance while being computed from absolute positions. Elegant, cheap, and applied to Q and K only &mdash; never to V.</p>
+    <p>RoPE does not extrapolate beyond its trained range: positions it never saw produce rotation frequencies it never learned to interpret. Context extension methods &mdash; position interpolation, NTK-aware scaling, YaRN &mdash; all work by compressing or re-basing those frequencies so unseen positions map into the trained regime. They extend context; they do not conjure the ability to use it well.</p>
+
+    <h3>Prefill vs decode &mdash; the most useful table in this phase</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th></th><th>Prefill</th><th>Decode</th></tr></thead>
+        <tbody>
+          <tr><td>Processes</td><td>All input tokens at once</td><td>One output token at a time</td></tr>
+          <tr><td>Parallel?</td><td>Yes &mdash; fully parallel over T</td><td>No &mdash; strictly serial</td></tr>
+          <tr><td>Bound by</td><td>Compute (GPU FLOPs)</td><td>Memory bandwidth (streaming weights + KV cache)</td></tr>
+          <tr><td>User-visible as</td><td>Time to first token (TTFT)</td><td>Tokens per second (TPOT / inter-token latency)</td></tr>
+          <tr><td>Scales with</td><td>O(T&sup2;) attention + O(T) weights</td><td>O(1) per token, over a growing cache</td></tr>
+          <tr><td>Improve by</td><td>Shorter input, prefix caching, better batching</td><td>Shorter output, GQA, quantization, speculative decoding</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Almost every latency complaint resolves once you know which of these two columns it belongs to. "It takes four seconds before anything appears" is a prefill problem &mdash; cut or cache input. "It types slowly" is a decode problem &mdash; cut output tokens or change how you serve.</p>
+
+    <h3>KV cache arithmetic</h3>
+    <div class="formula">
+      bytes = 2 &times; L &times; T &times; h<sub>kv</sub> &times; d<sub>h</sub> &times; b &times; B<br>
+      <em>2 for K and V &middot; L layers &middot; T tokens &middot; h<sub>kv</sub> key-value heads &middot; d<sub>h</sub> head dim &middot; b bytes per element &middot; B concurrent sequences.</em>
+    </div>
+
+<pre><span class="k">def</span> kv_cache_gb(layers, tokens, kv_heads, head_dim, dtype_bytes=2, batch=1):
+    <span class="k">return</span> 2 * layers * tokens * kv_heads * head_dim * dtype_bytes * batch / 1e9
+
+<span class="c"># A 70B-class model: 80 layers, 8 KV heads (GQA), head_dim 128, fp16</span>
+kv_cache_gb(80, 32_000,  8, 128)            <span class="c"># -&gt;  10.5 GB   one 32k sequence</span>
+kv_cache_gb(80, 32_000,  8, 128, batch=16)  <span class="c"># -&gt; 167.8 GB   sixteen of them</span>
+kv_cache_gb(80, 32_000, 64, 128)            <span class="c"># -&gt;  83.9 GB   same model WITHOUT GQA</span>
+</pre>
+<p class="caption">This is why serving throughput collapses as context grows: the cache, not the weights, is what runs you out of VRAM. It is also the entire commercial argument for GQA.</p>
+
+    <h3>Prefix caching: the cheapest optimization in the track</h3>
+    <p>The KV entries for a given token depend only on the tokens <em>before</em> it. So if two requests share an identical prefix, the cache computed for that prefix is reusable verbatim. Every serving stack exploits this, and hosted APIs expose it as prompt caching with a large discount on cached input.</p>
+    <p>The engineering consequence is a prompt-layout rule: <strong>order your prompt from most stable to most variable.</strong></p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Position</th><th>Content</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>1 &mdash; first</td><td>System prompt, tool definitions, few-shot examples</td><td>Identical across requests &rarr; always a cache hit</td></tr>
+          <tr><td>2</td><td>Retrieved documents, stable context</td><td>Reused across turns of one conversation</td></tr>
+          <tr><td>3 &mdash; last</td><td>Conversation history, the user's actual question</td><td>Changes every request &rarr; must be recomputed anyway</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><p><b>The classic own-goal:</b> injecting <code>Current time: 14:32:07</code> at the top of the system prompt. Every request now has a unique prefix, cache hit rate goes to zero, and both cost and TTFT jump &mdash; with no error anywhere. If the model needs the time, put it at the <em>end</em> of the stable block, or round it to the hour.</p></div>
+
+    <h3>Nominal context is not effective context</h3>
+    <p>A one-million-token window is a capability claim, not a usage recommendation. Three measured effects constrain real use:</p>
+    <ol class="fails">
+      <li><span class="mk">1</span><div><b>Lost in the middle</b><span>Retrieval accuracy follows a U-shape against position &mdash; strong at the start, strong at the end, materially worse in the middle. Put the decisive material at the boundaries.</span></div></li>
+      <li><span class="mk">2</span><div><b>Single-needle tests overstate ability</b><span>"Needle in a haystack" evaluates verbatim lookup. Performance on multi-fact synthesis across a long context degrades far earlier and far faster.</span></div></li>
+      <li><span class="mk">3</span><div><b>Attention dilution</b><span>Every additional irrelevant token takes a share of a fixed probability mass. Adding marginally relevant context reliably makes answers worse &mdash; a fact that motivates all of Phase 3's re-ranking and compression work.</span></div></li>
+    </ol>
+    <p>The operating rule: retrieve precisely and fill 20&ndash;40% of the window, rather than retrieving loosely and filling it. Long context is a safety margin, not a strategy.</p>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Silent truncation</b><span>A client library trims the oldest messages to fit and returns HTTP 200. The model answers confidently from a mutilated context. <em>Fix:</em> count tokens yourself and fail loudly &mdash; this is exactly what the Phase 1 production build enforces.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Cache-busting prefixes</b><span>Timestamps, request IDs, or a shuffled tool list at the top of the prompt. <em>Fix:</em> monitor cache hit rate as a first-class metric; a sudden drop is a deploy regression.</span></div></li>
+      <li><span class="mk">F3</span><div><b>Context rot in long agent loops</b><span>Tool outputs accumulate until the original objective is buried under transcript. <em>Fix:</em> compaction &mdash; summarize and replace, do not append forever (Module 5.3).</span></div></li>
+      <li><span class="mk">F4</span><div><b>Optimizing the wrong half</b><span>Shortening a system prompt to fix "slow typing". The prompt is prefill; typing speed is decode. <em>Fix:</em> measure TTFT and TPOT separately, from the first token, not the whole response.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Assuming stateless means free</b><span>Chat APIs re-send the entire history each turn, so an N-turn conversation costs O(N&sup2;) input tokens in total. <em>Fix:</em> summarize old turns; rely on prompt caching for the rest.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 1.5 ============ -->
+<section class="mod" id="m15">
+  <div class="wrap">
+    <div class="mod-head">
+      <div class="mod-num">MODULE 1.5</div>
+      <h2>Latent Space &amp; the Sampling Surface</h2>
+      <p class="sub">The model does not choose a word. It produces a distribution, and your parameters choose the word. Understanding that boundary reframes hallucination from a defect into a design constraint.</p>
+    </div>
+
+    <div class="layer1">
+      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
+      <p>The model never picks the next word. What it hands you is a <strong>weather forecast</strong> over every possible word: "42% chance the next word is <em>the</em>, 12% <em>a</em>, 0.001% <em>banana</em>." Something else &mdash; a dial you control &mdash; then picks from that forecast.</p>
+      <p><strong>Temperature</strong> is the adventurousness dial. Turn it to zero and you always take the single most likely word, which is reliable and, in long stretches, weirdly repetitive. Turn it up and you start letting unlikely words through, which is where surprise, style &mdash; and nonsense &mdash; come from.</p>
+      <p>Here is the part worth sitting with: the forecast is always confident-looking, even when the model has no idea. It is trained to produce a <em>plausible</em> next word, and a plausible-sounding wrong answer scores well on that objective. Making things up is not a malfunction of the dial. It is what the machine was built to do, and the fix has to come from outside it.</p>
+    </div>
+
+    <div class="layer2tag">Layer 2 &mdash; Deep technical architecture</div>
+
+    <h3>From hidden state to probability</h3>
+    <div class="formula">
+      z = h W<sub>U</sub><sup>&#7488;</sup> &nbsp;&nbsp;&nbsp; z &isin; R<sup>V</sup> &nbsp;&nbsp; (logits, one per vocabulary entry)<br>
+      p<sub>i</sub> = exp(z<sub>i</sub> / T) / &Sigma;<sub>j</sub> exp(z<sub>j</sub> / T)<br>
+      <em>h is the final-layer hidden state at the last position. W<sub>U</sub> is the unembedding matrix, frequently tied to the input embedding matrix E. Temperature T divides the logits <strong>before</strong> softmax &mdash; it is a rescaling of the distribution's entropy, not a post-hoc filter.</em>
+    </div>
+    <p>Limits are worth internalising: as T &rarr; 0 the distribution collapses to a point mass at argmax (greedy decoding); as T &rarr; &infin; it flattens to uniform over the vocabulary. T = 1 leaves the model's own calibration untouched.</p>
+
+    <h3>The truncation family, and what distinguishes them</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Rule</th><th>Behaviour</th></tr></thead>
+        <tbody>
+          <tr><td>top-k</td><td>Keep the k highest-probability tokens</td><td>Fixed width. Too narrow when the model is genuinely uncertain, too wide when it is confident.</td></tr>
+          <tr><td>top-p (nucleus)</td><td>Keep the smallest set whose cumulative probability &ge; p</td><td>Adapts to entropy &mdash; narrow when confident, wide when uncertain. The sensible default.</td></tr>
+          <tr><td>min-p</td><td>Keep tokens with p<sub>i</sub> &ge; min_p &times; p<sub>max</sub></td><td>Scales the floor to the model's own confidence. More robust than top-p at high temperature.</td></tr>
+          <tr><td>penalties</td><td>Subtract from logits of seen tokens</td><td>Suppresses repetition &mdash; and legitimate repetition, which is why they damage code and JSON.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Order of operations matters</strong> and is fixed in most runtimes: penalties &rarr; temperature &rarr; top-k &rarr; top-p / min-p &rarr; sample. Applying temperature after truncation would give different results, so two stacks that "support the same parameters" can still disagree.</p>
+
+<pre><span class="c"># The full sampler. Every parameter you have ever set, in twenty lines.</span>
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> sample(logits, temperature=1.0, top_k=0, top_p=1.0, min_p=0.0, rng=<span class="k">None</span>):
+    rng = rng <span class="k">or</span> np.random.default_rng()
+    z = logits.astype(np.float64).copy()
+
+    <span class="k">if</span> temperature &lt;= 0:                       <span class="c"># greedy: the T -&gt; 0 limit</span>
+        <span class="k">return</span> int(z.argmax())
+    z /= temperature
+
+    p = np.exp(z - z.max()); p /= p.sum()
+
+    <span class="k">if</span> top_k &gt; 0:                              <span class="c"># fixed-width truncation</span>
+        cut = np.argpartition(p, -top_k)[:-top_k]
+        p[cut] = 0.0
+
+    <span class="k">if</span> min_p &gt; 0:                              <span class="c"># confidence-relative floor</span>
+        p[p &lt; min_p * p.max()] = 0.0
+
+    <span class="k">if</span> top_p &lt; 1.0:                            <span class="c"># nucleus truncation</span>
+        order = np.argsort(p)[::-1]
+        keep = np.cumsum(p[order]) &lt;= top_p
+        keep[0] = <span class="k">True</span>                          <span class="c"># never empty the nucleus</span>
+        p[order[~keep]] = 0.0
+
+    p /= p.sum()                               <span class="c"># renormalize after every cut</span>
+    <span class="k">return</span> int(rng.choice(len(p), p=p))
+
+<span class="k">def</span> entropy_bits(logits, temperature=1.0):
+    <span class="s">"""Log this. High entropy at a decision point = the model is guessing."""</span>
+    z = logits / max(temperature, 1e-6)
+    p = np.exp(z - z.max()); p /= p.sum()
+    <span class="k">return</span> float(-(p * np.log2(p + 1e-12)).sum())
+</pre>
+<p class="caption">Per-token entropy is an under-used production signal: it is a cheap, model-internal proxy for "this answer is being invented" and can gate a fallback to retrieval or to a human.</p>
+
+    <h3>Parameter profiles by task class</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Task</th><th>Temp</th><th>Top-p</th><th>Penalties</th><th>Reasoning</th></tr></thead>
+        <tbody>
+          <tr><td>JSON / structured output</td><td class="num">0.0&ndash;0.2</td><td class="num">1.0</td><td class="num">none</td><td>Any tail token is a parse failure. Combine with constrained decoding (2.4).</td></tr>
+          <tr><td>Code generation</td><td class="num">0.0&ndash;0.3</td><td class="num">0.95</td><td class="num">none</td><td>Penalties break indentation and repeated identifiers.</td></tr>
+          <tr><td>Extraction / classification</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">none</td><td>You want the mode, not a sample.</td></tr>
+          <tr><td>Summarization</td><td class="num">0.3&ndash;0.5</td><td class="num">0.9</td><td class="num">light</td><td>Some flexibility, low invention.</td></tr>
+          <tr><td>Conversational</td><td class="num">0.7</td><td class="num">0.95</td><td class="num">light</td><td>The general-purpose default for a reason.</td></tr>
+          <tr><td>Creative / ideation</td><td class="num">0.9&ndash;1.1</td><td class="num">0.95</td><td class="num">moderate</td><td>Prefer raising temperature over loosening top-p.</td></tr>
+          <tr><td>Self-consistency voting</td><td class="num">0.7</td><td class="num">1.0</td><td class="num">none</td><td>You need genuine sample diversity to vote over (2.3).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Determinism: the honest version</h3>
+    <p>Temperature 0 plus a fixed seed does <em>not</em> guarantee identical output from a hosted model. Floating-point addition is not associative, and GPU kernels reduce in an order that depends on batch composition, tensor-parallel sharding, and kernel autotuning. Your request is batched with strangers' requests, so the reduction order &mdash; and occasionally the argmax at a near-tie &mdash; changes between calls.</p>
+    <p>Two consequences for engineering. Your evaluation harness must report a distribution over repeated runs, not a single number, or you will chase phantom regressions. And any test asserting exact string equality against a model output is flaky by construction &mdash; assert on schema, on extracted fields, or on a semantic score instead.</p>
+
+    <h3>What the latent space actually contains</h3>
+    <p>The residual stream is best understood as a communication bus that every layer reads from and writes to. Two findings from interpretability research have direct engineering relevance:</p>
+    <p><strong>Superposition.</strong> Models represent far more features than they have dimensions, by encoding them as near-orthogonal directions that overlap slightly. This is why individual neurons are polysemantic and why sparse autoencoders &mdash; which decompose activations into a larger, sparser, more interpretable basis &mdash; became the standard interpretability tool.</p>
+    <p><strong>Linear structure.</strong> Many high-level properties are approximately linearly represented, which is what makes activation steering and linear probes work. Practically: properties such as "this answer is likely to be false" or "this input is an injection attempt" are sometimes readable from internal activations with a simple probe &mdash; an option available when you serve open weights, and part of why Phase 4 changes what is possible operationally, not just economically.</p>
+
+    <h3>Hallucination, stated properly</h3>
+    <p>Next-token prediction rewards plausibility. A fluent, well-formed, incorrect continuation receives low loss under that objective if it matches the surface statistics of the training distribution. There is no term anywhere in pretraining that penalises confident fabrication of a fact the model does not have.</p>
+    <p>It follows that the mitigations that work are all <strong>structural</strong>, and none of them are prompt wording:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Mitigation</th><th>Mechanism</th><th>Phase</th></tr></thead>
+        <tbody>
+          <tr><td>Grounding in retrieved sources</td><td>Puts the fact in context so the plausible continuation is also the true one</td><td>Phase 3</td></tr>
+          <tr><td>Constrained decoding</td><td>Removes malformed outputs from the sample space entirely</td><td>Phase 2</td></tr>
+          <tr><td>Tool delegation</td><td>Moves arithmetic, lookup, and state changes out of the distribution</td><td>Phase 5</td></tr>
+          <tr><td>Citation enforcement</td><td>Makes an unsupported claim mechanically detectable</td><td>Phase 3</td></tr>
+          <tr><td>Self-consistency</td><td>Invented details vary across samples; grounded ones do not</td><td>Phase 2</td></tr>
+          <tr><td>Uncertainty signals</td><td>Entropy or logprob thresholds route low-confidence answers to a human</td><td>Phase 6</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Failure modes</h3>
+    <ol class="fails">
+      <li><span class="mk">F1</span><div><b>Temperature 0.7 on JSON</b><span>A single sampled tail token breaks the parse. Rare enough to pass review, frequent enough to page someone.</span></div></li>
+      <li><span class="mk">F2</span><div><b>Temperature 0 on open-ended generation</b><span>Greedy decoding falls into degenerate repetition loops. Determinism and quality are in tension here.</span></div></li>
+      <li><span class="mk">F3</span><div><b>High temperature with top-p = 1.0</b><span>No truncation at all, so the flattened tail is fully in play. Raise temperature only with a nucleus in place.</span></div></li>
+      <li><span class="mk">F4</span><div><b>Repetition penalties on code</b><span>Necessary repeated tokens &mdash; indentation, closing braces, a variable used twice &mdash; get suppressed. Output looks subtly, unparseably wrong.</span></div></li>
+      <li><span class="mk">F5</span><div><b>Exact-match assertions in tests</b><span>Flaky by construction. Assert on structure or a semantic score.</span></div></li>
+      <li><span class="mk">F6</span><div><b>Reading confidence off fluency</b><span>Fluency is what the objective optimises. It carries no information about correctness &mdash; not for the model, and not for the reader.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ BUILDS ============ -->
+<section class="mod" id="builds">
+  <div class="wide">
+    <div class="mod-head">
+      <div class="mod-num">MILESTONE BUILDS</div>
+      <h2>Two Projects, One Afternoon and One Quarter</h2>
+      <p class="sub">The toy build makes the mechanics concrete. The production build is the one you can point at in a design review.</p>
+    </div>
+
+    <div class="projects">
+      <div class="card">
+        <div class="tier">Toy &middot; Hello World</div>
+        <h4>The 200-Line Transformer Autopsy</h4>
+        <p>Assemble the code from Modules 1.1, 1.3 and 1.5 into one script that tokenizes a sentence, runs one attention layer over it, and renders what happened.</p>
+        <ol>
+          <li>Train BPE on ~1&#8239;MB of text; print the first 50 merges in order and explain three of them.</li>
+          <li>Run <code>mha()</code> with random weights over your tokenized sentence; assert every attention row sums to 1 and that the upper triangle is exactly 0.</li>
+          <li>Render the T&times;T weight matrix as a heatmap with token labels on both axes.</li>
+          <li>Feed the last hidden state through <code>sample()</code> at T = 0, 0.7 and 1.5, printing entropy at each.</li>
+          <li>Deliberately break it: apply the mask <em>after</em> softmax and confirm the upper triangle is no longer zero.</li>
+        </ol>
+        <div class="ship"><b>Done when:</b> you can point at any cell in the heatmap and explain the number, and you have seen the masking bug with your own eyes.<br><b>Effort:</b> one focused afternoon. <b>Deps:</b> numpy, matplotlib.</div>
+      </div>
+
+      <div class="card prod">
+        <div class="tier">Production &middot; Enterprise</div>
+        <h4>Context Budget &amp; Token Accounting Service</h4>
+        <p>A pre-flight service that every LLM call in the organisation passes through. It answers three questions before dispatch &mdash; what will this cost, will it fit, and is this team allowed to spend it &mdash; and it never lets a request lose context silently.</p>
+        <ol>
+          <li><b>Tokenizer registry.</b> Per-model tokenizers loaded once and cached; a documented fallback estimator with a stated error bound for models whose tokenizer is not public.</li>
+          <li><b>Pre-flight estimate.</b> Input tokens, projected output tokens, cost, and a TTFT/TPOT estimate derived from the prefill/decode split, returned before the call is made.</li>
+          <li><b>Budget enforcement.</b> Per-team and per-feature daily ceilings with soft-warn and hard-stop thresholds, and a documented behaviour on breach that is never "silently truncate".</li>
+          <li><b>Truncation policy engine.</b> A declarative policy per route &mdash; <code>reject</code>, <code>summarize_oldest</code>, <code>drop_lowest_ranked_context</code> &mdash; that always emits a structured event describing exactly what was removed.</li>
+          <li><b>Cache-affinity linting.</b> Warn at request time when a prompt puts volatile content (timestamps, request IDs, unsorted tool lists) ahead of stable content, and report the resulting cache hit rate per route.</li>
+          <li><b>Attribution.</b> Every call tagged with team, feature and prompt version, aggregated into a cost-per-feature-per-day view. This becomes the substrate for the Phase 6 gateway.</li>
+        </ol>
+        <div class="ship"><b>Non-functional targets:</b> &lt;5&#8239;ms p99 added latency &middot; zero silent truncation (assert in CI) &middot; estimate within 2% of billed tokens &middot; spend answerable per feature per day.<br><b>Effort:</b> 2&ndash;4 weeks for a first production version.</div>
+      </div>
+    </div>
+
+    <div class="roi">
+      <div class="rule-label">Business &amp; daily value</div>
+      <p style="margin-top:12px"><strong>Where the money is.</strong> Context budgeting removes 30&ndash;60% of inference spend on a typical unoptimized workload before anyone edits a prompt &mdash; the savings come from prefix-cache affinity, output-length caps, and simply deleting context nobody was reading. That is a measurable line item, attributable to one service, defensible in a budget review.</p>
+      <p><strong>Where the risk is.</strong> Silent truncation is the highest-frequency invisible failure in LLM applications: the request succeeds, the answer is confident, and half the context was discarded by a client library. Making it impossible is worth more than the cost saving.</p>
+      <p><strong>What you get personally.</strong> Fluency in this phase changes how you read every incident afterwards. "It's slow" becomes "prefill or decode?". "It forgot" becomes "did it fit, and where in the window did we put it?". "It hallucinated" becomes "what structural grounding was missing?". You stop debugging with adjectives.</p>
+    </div>
+
+    <div class="rule-label" style="margin-top:44px">Before moving to Phase 2</div>
+    <ol class="checks">
+      <li>Explain why the model cannot count the letters in a word, without using the word "tokenizer".</li>
+      <li>State why attention divides by &radic;d<sub>k</sub>, in terms of variance and softmax saturation.</li>
+      <li>Given layers, KV heads, head dimension and context length, compute the KV cache size from memory.</li>
+      <li>Diagnose "four seconds before the first word appears" versus "the words appear slowly" as different problems, and name a fix for each.</li>
+      <li>Explain what top-p does that top-k cannot, and why order of operations in the sampler matters.</li>
+      <li>Argue why prompting a model not to hallucinate is not a control, and name three structural mitigations.</li>
+      <li>Find the cache-busting line in a prompt and say what it costs.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section-close">
+  <div class="wrap">
+    <p class="colophon">
+      GenAI Mastery Track &middot; Phase 01 of 06 &middot; Rev. 2026.08<br>
+      Next: <strong>Phase 2 &mdash; Prompt Engineering &amp; Control.</strong> System prompts as interface contracts, in-context learning, reasoning control, constrained decoding, and the sampling parameters above applied per task class.
+    </p>
+  </div>
+</section>
+<nav style="max-width:760px;margin:0 auto;padding:0 26px 70px;display:flex;flex-wrap:wrap;gap:18px;font-family:'IBM Plex Mono',monospace;font-size:12px"><a href="../index.html">Track map</a>
+<a href="phase-2-prompt-engineering-control.html">Phase 02: Prompt Engineering & Control &#8594;</a></nav>
+
+</body>
+</html>

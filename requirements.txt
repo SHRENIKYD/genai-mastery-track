@@ -1,0 +1,14 @@
+# Core — everything in code/ that runs standalone needs only this.
+numpy>=1.26
+
+# Testing
+pytest>=8.0
+
+# Module 2.4 — structured output contracts
+pydantic>=2.6
+
+# Phase 4 only — fine-tuning. Heavy; install when you reach that phase.
+# transformers>=4.40
+# peft>=0.10
+# bitsandbytes>=0.43
+# trl>=0.8

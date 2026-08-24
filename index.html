@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A complete six-phase Generative AI engineering curriculum: 34 modules, 12 milestone projects.">
+<meta name="color-scheme" content="light dark">
+<title>Generative AI Mastery Track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Newsreader:opsz,wght@6..72,300..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F6F2F4;
+  --surface:#FFFFFF;
+  --surface-2:#EFE7EB;
+  --ink:#1B1317;
+  --ink-2:#5E5157;
+  --ink-3:#8A7B82;
+  --line:#DED2D8;
+  --line-strong:#C6B4BD;
+  --accent:#8E2A5B;
+  --accent-soft:#F5E2EC;
+  --prod:#1C6B6E;
+  --prod-soft:#DCEBEB;
+  --warn:#8A5712;
+  --warn-soft:#F6EBD8;
+  --shadow:0 1px 2px rgba(27,19,23,.05), 0 8px 24px -16px rgba(27,19,23,.22);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141014;
+    --surface:#1C171B;
+    --surface-2:#241D22;
+    --ink:#F1E9ED;
+    --ink-2:#AC9BA3;
+    --ink-3:#87767E;
+    --line:#332A2F;
+    --line-strong:#4A3E45;
+    --accent:#E97FAF;
+    --accent-soft:#3A1E2C;
+    --prod:#63C8C4;
+    --prod-soft:#12333A;
+    --warn:#D9A64A;
+    --warn-soft:#33260F;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141014;
+  --surface:#1C171B;
+  --surface-2:#241D22;
+  --ink:#F1E9ED;
+  --ink-2:#AC9BA3;
+  --ink-3:#87767E;
+  --line:#332A2F;
+  --line-strong:#4A3E45;
+  --accent:#E97FAF;
+  --accent-soft:#3A1E2C;
+  --prod:#63C8C4;
+  --prod-soft:#12333A;
+  --warn:#D9A64A;
+  --warn-soft:#33260F;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Newsreader",Georgia,"Times New Roman",serif;
+  font-size:17px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{
+  font-family:"Archivo","Helvetica Neue",Arial,sans-serif;
+  font-variation-settings:"wdth" 115;
+  text-wrap:balance;
+  margin:0;
+  line-height:1.08;
+  letter-spacing:-.015em;
+}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+
+/* ---------- masthead ---------- */
+.masthead{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--accent);
+  display:flex;gap:12px;align-items:center;margin-bottom:26px;flex-wrap:wrap;
+}
+.eyebrow span:not(:last-child)::after{content:"";display:inline-block;width:1px;height:11px;background:var(--line-strong);margin-left:12px;vertical-align:-1px}
+h1{
+  font-size:clamp(40px,7.4vw,76px);
+  font-variation-settings:"wdth" 122;
+  font-weight:800;
+  letter-spacing:-.035em;
+  max-width:14ch;
+}
+.deck{
+  font-size:clamp(18px,2.1vw,21px);
+  color:var(--ink-2);
+  max-width:60ch;
+  margin:24px 0 0;
+}
+.stats{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));
+  gap:1px;background:var(--line);border:1px solid var(--line);
+  margin-top:44px;
+}
+.stat{background:var(--paper);padding:16px 18px}
+.stat b{
+  display:block;font-family:"Archivo",sans-serif;font-variation-settings:"wdth" 118;
+  font-weight:700;font-size:27px;line-height:1;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+.stat i{
+  display:block;font-style:normal;font-family:"IBM Plex Mono",monospace;
+  font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);margin-top:9px;
+}
+
+/* ---------- method strip ---------- */
+.method{padding:40px 0 8px}
+.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px;margin-top:22px}
+.method-item h4{font-size:15px;font-weight:700;font-variation-settings:"wdth" 108;margin-bottom:7px}
+.method-item p{margin:0;font-size:15.5px;color:var(--ink-2);line-height:1.55}
+.rule-label{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);
+  display:flex;align-items:center;gap:14px;
+}
+.rule-label::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- sticky nav ---------- */
+.tracknav{
+  position:sticky;top:0;z-index:20;background:var(--paper);
+  border-bottom:1px solid var(--line);margin-top:44px;
+}
+.tracknav .inner{display:flex;gap:4px;overflow-x:auto;padding:9px 28px;max-width:1080px;margin:0 auto;scrollbar-width:thin}
+.tracknav a{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.06em;
+  text-decoration:none;color:var(--ink-2);white-space:nowrap;
+  padding:6px 11px;border-radius:3px;
+}
+.tracknav a:hover{background:var(--surface-2);color:var(--ink)}
+.tracknav a b{color:var(--accent);font-weight:600}
+
+/* ---------- phase ---------- */
+.phase{padding:64px 0;border-bottom:1px solid var(--line);scroll-margin-top:56px}
+.phase-head{display:grid;grid-template-columns:104px 1fr;gap:28px;align-items:start}
+.phase-num{
+  font-family:"Archivo",sans-serif;font-variation-settings:"wdth" 125;font-weight:800;
+  font-size:58px;line-height:.82;letter-spacing:-.05em;color:var(--accent);
+  font-variant-numeric:tabular-nums;
+  border-top:3px solid var(--accent);padding-top:14px;
+}
+.phase-num small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:500;letter-spacing:.14em;color:var(--ink-3);margin-top:10px;line-height:1.5}
+.phase h2{font-size:clamp(27px,3.6vw,38px);font-weight:700;font-variation-settings:"wdth" 116;max-width:20ch}
+.thesis{font-size:19px;color:var(--ink-2);margin:14px 0 0;max-width:58ch;font-style:italic}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;
+  padding:4px 9px;border:1px solid var(--line-strong);color:var(--ink-2);border-radius:2px;
+}
+.chip.pre{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+
+.phase-body{display:grid;grid-template-columns:104px 1fr;gap:28px;margin-top:38px}
+.phase-body > .spacer{border-right:1px solid var(--line)}
+
+/* ---------- modules ---------- */
+.modules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.modules li{
+  display:grid;grid-template-columns:64px 1fr;gap:20px;
+  padding:16px 0;border-bottom:1px solid var(--line);
+}
+.mid{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:500;
+  color:var(--accent);font-variant-numeric:tabular-nums;padding-top:4px;
+}
+.modules h4{font-family:"Archivo",sans-serif;font-size:16.5px;font-weight:650;font-variation-settings:"wdth" 106;letter-spacing:-.005em}
+.modules p{margin:6px 0 0;font-size:15.5px;color:var(--ink-2);line-height:1.55;max-width:70ch}
+
+/* ---------- projects ---------- */
+.projects{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:32px}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);
+  padding:22px 22px 24px;box-shadow:var(--shadow);
+}
+.card.prod{border-top-color:var(--prod)}
+.tier{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);
+}
+.card.prod .tier{color:var(--prod)}
+.card h4{font-family:"Archivo",sans-serif;font-size:18px;font-weight:700;font-variation-settings:"wdth" 108;margin:10px 0 0}
+.card p{margin:10px 0 0;font-size:15.5px;color:var(--ink-2);line-height:1.55}
+.card ul{margin:12px 0 0;padding-left:18px;font-size:14.5px;color:var(--ink-2);line-height:1.5}
+.card ul li{margin-bottom:4px}
+.ship{
+  margin-top:16px;padding-top:13px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.6;
+}
+.ship b{color:var(--ink-2);font-weight:500}
+
+/* ---------- roi ---------- */
+.roi{
+  margin-top:26px;background:var(--surface-2);border-left:3px solid var(--accent);
+  padding:18px 22px;
+}
+.roi .rule-label{margin-bottom:10px}
+.roi p{margin:0;font-size:16px;color:var(--ink-2);line-height:1.58;max-width:74ch}
+.roi p + p{margin-top:9px}
+.roi strong{color:var(--ink);font-weight:600}
+
+/* ---------- capstone + appendix ---------- */
+.capstone{padding:64px 0;border-bottom:1px solid var(--line)}
+.capstone h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;font-variation-settings:"wdth" 118;color:var(--accent)}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:26px}
+.gate{background:var(--surface);padding:16px 18px}
+.gate b{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:7px}
+.gate span{font-size:15px;color:var(--ink-2);line-height:1.5}
+
+.appendix{padding:56px 0 88px}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:34px;margin-top:24px}
+.appendix h3{font-family:"Archivo",sans-serif;font-size:16px;font-weight:700;font-variation-settings:"wdth" 108;margin-bottom:10px}
+.appendix ul{margin:0;padding-left:18px;font-size:15.5px;color:var(--ink-2);line-height:1.6}
+.appendix li{margin-bottom:6px}
+.colophon{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);line-height:1.7}
+
+@media (max-width:760px){
+  body{font-size:16px}
+  .wrap{padding:0 20px}
+  .tracknav .inner{padding:9px 20px}
+  .phase-head,.phase-body{grid-template-columns:1fr;gap:18px}
+  .phase-body > .spacer{display:none}
+  .phase-num{font-size:44px;display:inline-block;padding-right:16px}
+  .projects{grid-template-columns:1fr}
+  .modules li{grid-template-columns:52px 1fr;gap:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">
+      <span>Engineering Manual</span><span>Six Phases</span><span>Complete &mdash; Rev. 2026.08</span>
+    </div>
+    <h1>Generative AI Mastery Track</h1>
+    <p class="deck">A modular, end-to-end curriculum that takes you from what a token actually is to running a governed, observable, cost-controlled LLM platform in production. Every module is written twice — once for intuition, once for the engineer who has to ship it.</p>
+    <div class="stats">
+      <div class="stat"><b>6</b><i>Phases</i></div>
+      <div class="stat"><b>34</b><i>Modules</i></div>
+      <div class="stat"><b>12</b><i>Milestone builds</i></div>
+      <div class="stat"><b>1</b><i>Capstone</i></div>
+      <div class="stat"><b>14&ndash;20</b><i>Weeks @ 8h</i></div>
+    </div>
+  </div>
+</header>
+
+<section class="method">
+  <div class="wrap">
+    <div class="rule-label">How every module is written</div>
+    <div class="method-grid">
+      <div class="method-item">
+        <h4>Layer 1 &mdash; Explain to a 10-Year-Old</h4>
+        <p>One analogy from the physical world that makes the mechanism click before any notation appears. If the analogy does not survive contact with the math, it gets replaced.</p>
+      </div>
+      <div class="method-item">
+        <h4>Layer 2 &mdash; Deep Technical Architecture</h4>
+        <p>Mathematical intuition, tensor-level data flow, every parameter that matters, named failure modes, and the code-level logic you would actually write.</p>
+      </div>
+      <div class="method-item">
+        <h4>Two milestone projects</h4>
+        <p>A toy build to learn the surface area in an afternoon, and a production build with a real business problem attached &mdash; latency, scale, security, and cost included.</p>
+      </div>
+      <div class="method-item">
+        <h4>Value mapping</h4>
+        <p>Where the concept converts into money: unit-cost reduction, workflow automation, risk removed &mdash; plus the daily developer-productivity use you get immediately.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<nav class="tracknav" aria-label="Phase navigation">
+  <div class="inner">
+    <a href="phases/phase-1-foundational-mechanics.html"><b>01</b> &nbsp;Foundational Mechanics</a>
+    <a href="phases/phase-1-foundational-mechanics.html"><b>02</b> &nbsp;Prompt Engineering &amp; Control</a>
+    <a href="phases/phase-2-prompt-engineering-control.html"><b>03</b> &nbsp;Advanced RAG</a>
+    <a href="phases/phase-2-prompt-engineering-control.html"><b>04</b> &nbsp;Fine-Tuning &amp; Adaptation</a>
+    <a href="phases/phase-3-advanced-rag.html"><b>05</b> &nbsp;Agents &amp; Multi-Modal</a>
+    <a href="phases/phase-3-advanced-rag.html"><b>06</b> &nbsp;Production Ops &amp; Security</a>
+    <a href="#capstone"><b>&#9670;</b> &nbsp;Capstone</a>
+  </div>
+</nav>
+
+<!-- ================= PHASE 1 ================= -->
+<section class="phase" id="p1">
+  <div class="wrap">
+    <div class="phase-head">
+      <div class="phase-num">01<small>PHASE</small></div>
+      <div>
+        <h2>Foundational Mechanics</h2>
+        <p class="thesis">Every production incident you will ever debug is a consequence of something in this phase. Learn the machine before you learn the tricks.</p>
+        <div class="meta-row">
+          <span class="chip pre">Prereq: Python, basic linear algebra</span>
+          <span class="chip">5 modules</span>
+          <span class="chip">~2 weeks</span>
+          <a class="chip" style="text-decoration:none;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)" href="phases/phase-4-fine-tuning-adaptation.html">Read the notes &#8594;</a>
+        </div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="spacer"></div>
+      <div>
+        <ol class="modules">
+          <li><div class="mid">1.1</div><div>
+            <h4>Tokenization &amp; the Byte-Pair Frontier</h4>
+            <p>BPE merge tables, vocabulary design, byte-fallback. Why the model cannot count letters in "strawberry", why Hindi costs 3&times; more tokens than English, and how token accounting differs from word counting on your invoice.</p>
+          </div></li>
+          <li><div class="mid">1.2</div><div>
+            <h4>Embeddings &amp; Vector Semantics</h4>
+            <p>Dense vs. sparse representations, cosine vs. dot vs. Euclidean and when each is wrong, embedding anisotropy, Matryoshka truncation, and the dimensionality&ndash;recall&ndash;storage triangle.</p>
+          </div></li>
+          <li><div class="mid">1.3</div><div>
+            <h4>Attention, Derived From Scratch</h4>
+            <p>Query/Key/Value as a differentiable lookup table, scaled dot-product and why we divide by &radic;d, multi-head decomposition, causal masking, GQA/MQA, and how O(n&sup2;) turns directly into your latency curve.</p>
+          </div></li>
+          <li><div class="mid">1.4</div><div>
+            <h4>Context Windows &amp; the KV Cache</h4>
+            <p>Positional encoding and RoPE scaling, the "lost in the middle" effect, prefill vs. decode phases, KV-cache memory arithmetic, and why a 1M-token window is a capability, not a strategy.</p>
+          </div></li>
+          <li><div class="mid">1.5</div><div>
+            <h4>Latent Space &amp; the Sampling Surface</h4>
+            <p>Logits &rarr; softmax &rarr; distribution. What temperature and top-p do geometrically, feature superposition, and the argument that hallucination is a sampling property of the objective rather than a bug to be patched.</p>
+          </div></li>
+        </ol>
+
+        <div class="projects">
+          <div class="card">
+            <div class="tier">Toy &middot; Hello World</div>
+            <h4>The 200-Line Transformer Autopsy</h4>
+            <p>Implement a BPE tokenizer and a single attention head in NumPy, then render an attention heatmap over a sentence you wrote.</p>
+            <ul>
+              <li>Train BPE merges on a small corpus</li>
+              <li>Hand-compute Q&middot;K&#7488;, mask, softmax</li>
+              <li>Visualize which tokens attend where</li>
+            </ul>
+            <div class="ship"><b>Done when:</b> you can point at a heatmap cell and explain the number in it.</div>
+          </div>
+          <div class="card prod">
+            <div class="tier">Production &middot; Enterprise</div>
+            <h4>Context Budget &amp; Token Accounting Service</h4>
+            <p>A pre-flight service every LLM call in the org passes through: estimates tokens, cost and latency before dispatch, enforces per-tenant quotas, and applies a declarative truncation policy instead of silent overflow.</p>
+            <ul>
+              <li>Model-aware tokenizer registry with caching</li>
+              <li>Per-team budget ceilings and soft-fail modes</li>
+              <li>Policy engine: drop / summarize / reject on overflow</li>
+            </ul>
+            <div class="ship"><b>Non-functional targets:</b> &lt;5&#8239;ms p99 overhead &middot; zero silent truncation &middot; cost attributable to a single feature flag.</div>
+          </div>
+        </div>
+
+        <div class="roi">
+          <div class="rule-label">Business &amp; daily value</div>
+          <p><strong>ROI:</strong> Context budgeting typically removes 30&ndash;60% of inference spend before anyone rewrites a single prompt, and eliminates the most common class of silent production failure &mdash; requests that quietly lost half their context.</p>
+          <p><strong>Daily:</strong> You stop guessing why a prompt "sometimes forgets" and start reading the token math. Embedding intuition alone makes semantic dedup, clustering and near-duplicate detection a one-hour task.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHASE 2 ================= -->
+<section class="phase" id="p2">
+  <div class="wrap">
+    <div class="phase-head">
+      <div class="phase-num">02<small>PHASE</small></div>
+      <div>
+        <h2>Prompt Engineering &amp; Control</h2>
+        <p class="thesis">The engineering problem is not writing clever text. It is making a stochastic system behave enough like an API that the rest of your architecture can depend on it.</p>
+        <div class="meta-row">
+          <span class="chip pre">Prereq: Phase 1</span>
+          <span class="chip">5 modules</span>
+          <span class="chip">~2 weeks</span>
+        
+          <a class="chip" style="text-decoration:none;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)" href="phases/phase-4-fine-tuning-adaptation.html">Read the notes &#8594;</a>
+        </div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="spacer"></div>
+      <div>
+        <ol class="modules">
+          <li><div class="mid">2.1</div><div>
+            <h4>The System Prompt as Interface Contract</h4>
+            <p>Role conditioning, instruction hierarchy and precedence, delimiter discipline, and treating prompts as versioned, reviewed, tested artifacts rather than strings in a source file.</p>
+          </div></li>
+          <li><div class="mid">2.2</div><div>
+            <h4>Few-Shot &amp; In-Context Learning</h4>
+            <p>Why examples work at all, exemplar selection and ordering effects, recency and majority-label bias, dynamically retrieved few-shot sets, and the crossover point where fine-tuning becomes cheaper.</p>
+          </div></li>
+          <li><div class="mid">2.3</div><div>
+            <h4>Reasoning Control</h4>
+            <p>Chain-of-thought, decomposition, self-consistency voting, and the reasoning-model era question: when extended thinking earns its latency and token cost, and when it actively degrades a formatting task.</p>
+          </div></li>
+          <li><div class="mid">2.4</div><div>
+            <h4>Structured Output &amp; Constrained Decoding</h4>
+            <p>JSON Schema contracts, grammar-constrained decoding at the logit level, tool-call schemas, Pydantic/Zod validation with typed repair loops, and the failure modes constraints cannot save you from.</p>
+          </div></li>
+          <li><div class="mid">2.5</div><div>
+            <h4>The Sampling Control Panel</h4>
+            <p>Temperature, top-p, top-k, min-p, presence and frequency penalties, stop sequences, seeds &mdash; and the honest limits of reproducibility on batched GPU inference. Build a parameter profile per task class.</p>
+          </div></li>
+        </ol>
+
+        <div class="projects">
+          <div class="card">
+            <div class="tier">Toy &middot; Hello World</div>
+            <h4>Prompt Lab with a Parameter Sweep</h4>
+            <p>One task, one grid of temperature &times; top-p &times; prompt variant, rendered as a side-by-side diff so the parameter effects stop being folklore.</p>
+            <ul>
+              <li>Deterministic seed harness</li>
+              <li>Variance measured across 10 runs per cell</li>
+              <li>Schema-valid / invalid tallied per cell</li>
+            </ul>
+            <div class="ship"><b>Done when:</b> you can predict which cell breaks JSON before you run it.</div>
+          </div>
+          <div class="card prod">
+            <div class="tier">Production &middot; Enterprise</div>
+            <h4>Document &rarr; Schema Extraction Pipeline</h4>
+            <p>Invoices, claims or contracts in; validated typed records out. The pipeline is judged on straight-through-processing rate, not on vibes.</p>
+            <ul>
+              <li>Constrained decoding + schema validation + bounded repair</li>
+              <li>Field-level confidence scoring and human escalation queue</li>
+              <li>Prompt versioning with a regression suite gating CI</li>
+            </ul>
+            <div class="ship"><b>Non-functional targets:</b> &ge;99.5% schema validity &middot; explicit low-confidence routing &middot; every output traceable to a prompt version.</div>
+          </div>
+        </div>
+
+        <div class="roi">
+          <div class="rule-label">Business &amp; daily value</div>
+          <p><strong>ROI:</strong> Structured extraction is the highest-certainty GenAI business case there is &mdash; it replaces manual data entry on documents that already have a cost-per-page. Typical outcome: 70&ndash;90% of documents processed straight through, humans reserved for the flagged remainder.</p>
+          <p><strong>Daily:</strong> Structured output is what makes an LLM composable with everything else you own. Once outputs are typed, the model becomes a normal service behind a normal interface.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHASE 3 ================= -->
+<section class="phase" id="p3">
+  <div class="wrap">
+    <div class="phase-head">
+      <div class="phase-num">03<small>PHASE</small></div>
+      <div>
+        <h2>Advanced RAG Architecture</h2>
+        <p class="thesis">Retrieval-augmented generation is an information-retrieval problem wearing an LLM costume. Teams that treat it as prompt work plateau at the demo.</p>
+        <div class="meta-row">
+          <span class="chip pre">Prereq: Phases 1&ndash;2</span>
+          <span class="chip">6 modules</span>
+          <span class="chip">~3 weeks</span>
+        
+          <a class="chip" style="text-decoration:none;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)" href="phases/phase-5-agents-multimodal.html">Read the notes &#8594;</a>
+        </div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="spacer"></div>
+      <div>
+        <ol class="modules">
+          <li><div class="mid">3.1</div><div>
+            <h4>Ingestion &amp; Document Understanding</h4>
+            <p>Layout-aware PDF parsing, tables that survive extraction, scanned-document OCR vs. vision models, and treating metadata (source, permissions, effective date) as a first-class retrieval signal.</p>
+          </div></li>
+          <li><div class="mid">3.2</div><div>
+            <h4>Chunking Strategies</h4>
+            <p>Fixed, recursive, semantic and late chunking; contextual retrieval (prepending document-level context to each chunk); parent&ndash;child and small-to-big patterns. Chunking is the highest-leverage knob in the whole stack.</p>
+          </div></li>
+          <li><div class="mid">3.3</div><div>
+            <h4>Vector Stores &amp; ANN Indexes</h4>
+            <p>HNSW vs. IVF-PQ vs. DiskANN, the recall/latency/memory trilemma, why pre-filtering silently destroys recall, and the honest pgvector-vs-dedicated-store decision at your data volume.</p>
+          </div></li>
+          <li><div class="mid">3.4</div><div>
+            <h4>Hybrid Search &amp; Query Transformation</h4>
+            <p>BM25 and learned-sparse retrieval fused with dense vectors via reciprocal rank fusion; query rewriting, decomposition, multi-query and HyDE &mdash; and measuring whether each one actually helped.</p>
+          </div></li>
+          <li><div class="mid">3.5</div><div>
+            <h4>Re-ranking &amp; Context Assembly</h4>
+            <p>Cross-encoder rerankers, late-interaction models, MMR for diversity, context compression and pruning, and assembling a final context that makes citation enforceable rather than decorative.</p>
+          </div></li>
+          <li><div class="mid">3.6</div><div>
+            <h4>Evaluation: Making RAG a Measured System</h4>
+            <p>Golden question sets, retrieval metrics (recall@k, nDCG, MRR) separated from generation metrics, Ragas faithfulness / answer relevancy / context precision &amp; recall, LLM-as-judge calibration, and wiring evals into CI.</p>
+          </div></li>
+        </ol>
+
+        <div class="projects">
+          <div class="card">
+            <div class="tier">Toy &middot; Hello World</div>
+            <h4>One PDF, Four Iterations</h4>
+            <p>Naive RAG over a single document, then improved four times &mdash; chunking, hybrid, rerank, compression &mdash; with the eval score printed after each change.</p>
+            <ul>
+              <li>20-question golden set written by hand</li>
+              <li>Baseline &rarr; +hybrid &rarr; +rerank &rarr; +context</li>
+              <li>Score delta recorded per change</li>
+            </ul>
+            <div class="ship"><b>Done when:</b> one of your four "obvious" improvements measurably made it worse and you know why.</div>
+          </div>
+          <div class="card prod">
+            <div class="tier">Production &middot; Enterprise</div>
+            <h4>Multi-Tenant Governed Knowledge Platform</h4>
+            <p>Company-wide retrieval where the hard part is not relevance &mdash; it is guaranteeing that a user never retrieves a chunk they are not entitled to see.</p>
+            <ul>
+              <li>ACL propagation at index time <em>and</em> filtered query time</li>
+              <li>Incremental re-indexing with freshness SLAs</li>
+              <li>Hybrid + rerank + citation enforcement, per-tenant eval dashboards</li>
+            </ul>
+            <div class="ship"><b>Non-functional targets:</b> zero cross-tenant leakage (tested adversarially) &middot; p95 &lt;1.5&#8239;s end-to-end &middot; every claim carries a resolvable source.</div>
+          </div>
+        </div>
+
+        <div class="roi">
+          <div class="rule-label">Business &amp; daily value</div>
+          <p><strong>ROI:</strong> Support deflection and internal search are the two workloads where RAG pays back fastest &mdash; both have an existing, measurable cost-per-ticket or hours-per-week baseline to beat. The permission layer is the difference between a demo and something legal will sign off on.</p>
+          <p><strong>Daily:</strong> A private RAG index over your own codebase, design docs and past decisions is the single highest-value personal tool in this track. Build it in Phase 3 and use it for the remaining phases.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHASE 4 ================= -->
+<section class="phase" id="p4">
+  <div class="wrap">
+    <div class="phase-head">
+      <div class="phase-num">04<small>PHASE</small></div>
+      <div>
+        <h2>Fine-Tuning &amp; Model Adaptation</h2>
+        <p class="thesis">Fine-tuning rarely buys you knowledge. It buys you behaviour, format compliance, and a unit-cost curve you control.</p>
+        <div class="meta-row">
+          <span class="chip pre">Prereq: Phases 1&ndash;3 &middot; PyTorch basics &middot; one GPU</span>
+          <span class="chip">6 modules</span>
+          <span class="chip">~3 weeks</span>
+        
+          <a class="chip" style="text-decoration:none;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)" href="phases/phase-5-agents-multimodal.html">Read the notes &#8594;</a>
+        </div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="spacer"></div>
+      <div>
+        <ol class="modules">
+          <li><div class="mid">4.1</div><div>
+            <h4>The Adaptation Decision Matrix</h4>
+            <p>Prompt vs. RAG vs. fine-tune vs. distill, scored on quality ceiling, unit cost, latency, iteration speed and operational burden. Most fine-tuning projects should have been a retrieval project; this module tells you which yours is.</p>
+          </div></li>
+          <li><div class="mid">4.2</div><div>
+            <h4>Dataset Engineering</h4>
+            <p>Instruction-dataset construction, distillation from a frontier teacher model, deduplication and test-set decontamination, why 1,000 curated examples beat 100,000 scraped ones, and the licensing questions that kill projects late.</p>
+          </div></li>
+          <li><div class="mid">4.3</div><div>
+            <h4>PEFT: LoRA and QLoRA</h4>
+            <p>The low-rank hypothesis and &Delta;W = BA, choosing rank and alpha, which modules to target and why attention-only is usually wrong, NF4 quantized bases with paged optimizers, VRAM arithmetic, and catastrophic forgetting.</p>
+          </div></li>
+          <li><div class="mid">4.4</div><div>
+            <h4>Quantization for Serving</h4>
+            <p>GPTQ, AWQ, GGUF and FP8; the quality-vs-bit-width curve and where it falls off a cliff; calibration-set selection; and matching quantization format to the hardware you will actually deploy on.</p>
+          </div></li>
+          <li><div class="mid">4.5</div><div>
+            <h4>Preference Optimization</h4>
+            <p>SFT as the foundation, then DPO and ORPO as the practical alignment step; reward-model intuition without the RLHF infrastructure; and an honest account of when preference tuning is worth the data-collection cost.</p>
+          </div></li>
+          <li><div class="mid">4.6</div><div>
+            <h4>Evaluation &amp; Regression Gates</h4>
+            <p>Task-specific metrics vs. LLM-as-judge, held-out and adversarial sets, contamination detection, capability-regression checks on tasks you did not train for, and the rollback criteria you define <em>before</em> the canary.</p>
+          </div></li>
+        </ol>
+
+        <div class="projects">
+          <div class="card">
+            <div class="tier">Toy &middot; Hello World</div>
+            <h4>QLoRA on One Consumer GPU</h4>
+            <p>Adapt a small open model to a narrow format or style task, on a single 16&#8239;GB card, in under an hour.</p>
+            <ul>
+              <li>500&ndash;1,000 hand-curated examples</li>
+              <li>Rank/alpha ablation across three runs</li>
+              <li>Before/after eval on a held-out set</li>
+            </ul>
+            <div class="ship"><b>Done when:</b> the adapter beats the base model on your task <em>and</em> you can show what it lost elsewhere.</div>
+          </div>
+          <div class="card prod">
+            <div class="tier">Production &middot; Enterprise</div>
+            <h4>Frontier-Model Displacement on a High-Volume Task</h4>
+            <p>Take one narrow, high-QPS task currently served by a frontier model &mdash; routing, classification, extraction &mdash; and move it to a tuned small model without losing quality.</p>
+            <ul>
+              <li>Data flywheel harvested from production traces</li>
+              <li>Automated eval gate + shadow traffic before canary</li>
+              <li>Served quantized behind an autoscaled endpoint, cost dashboard attached</li>
+            </ul>
+            <div class="ship"><b>Non-functional targets:</b> quality within noise of the incumbent &middot; &ge;10&times; unit-cost reduction &middot; documented rollback path.</div>
+          </div>
+        </div>
+
+        <div class="roi">
+          <div class="rule-label">Business &amp; daily value</div>
+          <p><strong>ROI:</strong> On a genuinely narrow, high-volume task, a tuned small model routinely lands 10&ndash;30&times; cheaper per call with lower latency. It also unlocks deployments a hosted API cannot serve at all &mdash; on-prem, air-gapped, or data-residency-constrained.</p>
+          <p><strong>Daily:</strong> Even if you never ship a fine-tune, this phase teaches you to read model cards and benchmark claims sceptically, and to recognise the fine-tuning proposal that should have been a prompt change.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHASE 5 ================= -->
+<section class="phase" id="p5">
+  <div class="wrap">
+    <div class="phase-head">
+      <div class="phase-num">05<small>PHASE</small></div>
+      <div>
+        <h2>Agentic Workflows &amp; Multi-Modal</h2>
+        <p class="thesis">The step from answering to acting is where the value is &mdash; and where an incorrect output stops being a bad sentence and starts being a bad write to your database.</p>
+        <div class="meta-row">
+          <span class="chip pre">Prereq: Phases 1&ndash;3 (4 optional)</span>
+          <span class="chip">6 modules</span>
+          <span class="chip">~3 weeks</span>
+        
+          <a class="chip" style="text-decoration:none;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)" href="phases/phase-6-production-ops-security.html">Read the notes &#8594;</a>
+        </div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="spacer"></div>
+      <div>
+        <ol class="modules">
+          <li><div class="mid">5.1</div><div>
+            <h4>Tool Calling as API Design</h4>
+            <p>The tool schema <em>is</em> prompt surface: naming, descriptions, argument shape. Validation at the boundary, idempotency keys, and error messages written so the model can actually recover instead of retrying the same call.</p>
+          </div></li>
+          <li><div class="mid">5.2</div><div>
+            <h4>The ReAct Loop, Hand-Built</h4>
+            <p>Reason &rarr; act &rarr; observe, implemented without a framework so you own the control flow: termination conditions, step and token budgets, loop and thrash detection, and where to inject a deterministic checkpoint.</p>
+          </div></li>
+          <li><div class="mid">5.3</div><div>
+            <h4>Memory &amp; State Management</h4>
+            <p>Scratchpad vs. episodic vs. semantic memory, context compaction and rolling summarization, external state stores, and the case for a constrained state machine over a free-form loop in regulated workflows.</p>
+          </div></li>
+          <li><div class="mid">5.4</div><div>
+            <h4>Multi-Agent Orchestration</h4>
+            <p>Supervisor/worker, explicit handoff, graph-structured workflows, parallel fan-out with a synthesis step &mdash; and the counter-argument: most multi-agent systems are one good loop plus an accountability problem.</p>
+          </div></li>
+          <li><div class="mid">5.5</div><div>
+            <h4>Vision &amp; Document Intelligence</h4>
+            <p>How images become tokens and what that costs, resolution and tiling tradeoffs, VLM vs. OCR pipelines for real documents, grounding and bounding-box outputs, and multi-page reasoning limits.</p>
+          </div></li>
+          <li><div class="mid">5.6</div><div>
+            <h4>Audio &amp; Realtime Interaction</h4>
+            <p>Speech-to-text and text-to-speech pipelines vs. native speech models, streaming architecture, turn-taking and barge-in handling, and the sub-800&#8239;ms latency budget that makes a voice agent feel alive.</p>
+          </div></li>
+        </ol>
+
+        <div class="projects">
+          <div class="card">
+            <div class="tier">Toy &middot; Hello World</div>
+            <h4>A ReAct Agent in 150 Lines, No Framework</h4>
+            <p>Three tools, a printed trace of every thought/action/observation, and a hard step budget.</p>
+            <ul>
+              <li>Calculator, web fetch, local file read</li>
+              <li>Explicit stop conditions and loop detection</li>
+              <li>Full trace printed for every run</li>
+            </ul>
+            <div class="ship"><b>Done when:</b> you have watched it fail, read the trace, and fixed it by rewriting a tool description.</div>
+          </div>
+          <div class="card prod">
+            <div class="tier">Production &middot; Enterprise</div>
+            <h4>Governed Operations Agent</h4>
+            <p>An agent that triages incoming issues &mdash; support tickets or production alerts &mdash; gathers evidence across systems, and proposes or executes a remediation under explicit authority limits.</p>
+            <ul>
+              <li>Least-privilege tool permissioning per agent role</li>
+              <li>Human approval gates on any irreversible action</li>
+              <li>Per-run step, time and cost budgets; fully replayable traces</li>
+            </ul>
+            <div class="ship"><b>Non-functional targets:</b> no unapproved irreversible action, ever &middot; bounded worst-case cost per run &middot; every run reconstructable from trace alone.</div>
+          </div>
+        </div>
+
+        <div class="roi">
+          <div class="rule-label">Business &amp; daily value</div>
+          <p><strong>ROI:</strong> Agents automate the multi-step, branching workflows that were always too irregular for RPA. The revenue case is throughput on those workflows; the design case that makes it shippable is the approval gate, not the model.</p>
+          <p><strong>Daily:</strong> This is where the productivity compounding happens &mdash; agents that triage your inbox, prepare your PR reviews, or run a research sweep while you do something else.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHASE 6 ================= -->
+<section class="phase" id="p6">
+  <div class="wrap">
+    <div class="phase-head">
+      <div class="phase-num">06<small>PHASE</small></div>
+      <div>
+        <h2>Production Ops &amp; Security</h2>
+        <p class="thesis">Everything before this phase decides whether your system works. This phase decides whether it survives contact with real users, real attackers, and a real finance review.</p>
+        <div class="meta-row">
+          <span class="chip pre">Prereq: Phases 1&ndash;5</span>
+          <span class="chip">6 modules</span>
+          <span class="chip">~3 weeks</span>
+        
+          <a class="chip" style="text-decoration:none;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)" href="phases/phase-6-production-ops-security.html">Read the notes &#8594;</a>
+        </div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="spacer"></div>
+      <div>
+        <ol class="modules">
+          <li><div class="mid">6.1</div><div>
+            <h4>Threat Model for LLM Systems</h4>
+            <p>Direct and indirect prompt injection, exfiltration through tools and rendered links, RAG index poisoning, jailbreak taxonomies, and the lethal trifecta &mdash; private data, untrusted content, and an outbound channel in one agent.</p>
+          </div></li>
+          <li><div class="mid">6.2</div><div>
+            <h4>Guardrails &amp; Defense in Depth</h4>
+            <p>Input and output classifiers, allowlists over blocklists, sandboxed execution, least-privilege tool grants, dual-LLM and quarantine patterns &mdash; and why "instruct the model to refuse" is a mitigation, never a control.</p>
+          </div></li>
+          <li><div class="mid">6.3</div><div>
+            <h4>Caching Strategy</h4>
+            <p>Exact-match, prefix/KV, and semantic caching; prompt structuring that maximises cache hits; TTL and invalidation design; and the correctness traps where a cache hit returns a confidently stale answer.</p>
+          </div></li>
+          <li><div class="mid">6.4</div><div>
+            <h4>Cost &amp; Latency Engineering</h4>
+            <p>Model routing and cascades with a confidence-based escalation rule, batching, streaming, TTFT vs. inter-token latency budgets, context compression, and hard spend guardrails that page someone before finance notices.</p>
+          </div></li>
+          <li><div class="mid">6.5</div><div>
+            <h4>Observability &amp; Online Evaluation</h4>
+            <p>OpenTelemetry GenAI semantic conventions, span design for chains and agent runs, online evals sampled from live traffic, drift and regression detection, PII-safe logging, and the dashboards that make a nondeterministic system debuggable.</p>
+          </div></li>
+          <li><div class="mid">6.6</div><div>
+            <h4>Release Engineering for Nondeterministic Systems</h4>
+            <p>Prompt and model versioning as deployable artifacts, shadow traffic, canaries with eval gates in CI, instant rollback, and running an incident when the failing component is a probability distribution.</p>
+          </div></li>
+        </ol>
+
+        <div class="projects">
+          <div class="card">
+            <div class="tier">Toy &middot; Hello World</div>
+            <h4>Instrument It Until It Confesses</h4>
+            <p>Add OTel tracing to one existing LLM app, then find a real regression you did not know you had.</p>
+            <ul>
+              <li>Spans for retrieval, generation, tool calls</li>
+              <li>Token and cost attributes on every span</li>
+              <li>One documented finding from the trace data</li>
+            </ul>
+            <div class="ship"><b>Done when:</b> a trace explains a bug faster than a print statement would have.</div>
+          </div>
+          <div class="card prod">
+            <div class="tier">Production &middot; Enterprise</div>
+            <h4>The LLM Gateway</h4>
+            <p>One governed entry point every team's AI traffic passes through &mdash; the piece of infrastructure that turns scattered experiments into a platform.</p>
+            <ul>
+              <li>Routing, cascading, multi-provider failover</li>
+              <li>Semantic + prefix caching, quotas, rate limits</li>
+              <li>Guardrails inline, tracing out, cost attributed per team and feature</li>
+              <li>Red-team suite (injection, exfiltration, jailbreak) running in CI</li>
+            </ul>
+            <div class="ship"><b>Non-functional targets:</b> &lt;15&#8239;ms added p95 &middot; provider outage survivable &middot; spend answerable per feature, per day.</div>
+          </div>
+        </div>
+
+        <div class="roi">
+          <div class="rule-label">Business &amp; daily value</div>
+          <p><strong>ROI:</strong> Caching and routing together routinely halve inference spend on mature workloads. Observability converts "the AI is behaving strangely" into a ticket with a trace ID. And the security work is simply what gets the deployment approved &mdash; it has no substitute.</p>
+          <p><strong>Daily:</strong> Cost dashboards change engineering behaviour faster than any policy document. Once a team can see its own spend per feature, optimisation stops needing to be mandated.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAPSTONE ================= -->
+<section class="capstone" id="capstone">
+  <div class="wrap">
+    <div class="rule-label">Final integration</div>
+    <h2 style="margin-top:18px">Capstone &mdash; One Real Workflow, End to End</h2>
+    <p class="thesis" style="max-width:64ch">Choose a workflow that costs your organisation real money today. Ship an agentic, retrieval-grounded system with at least one adapted model component, behind a governed gateway, measured continuously.</p>
+    <div class="gates">
+      <div class="gate"><b>Quality gate</b><span>A published eval score on a golden set you wrote, tracked across versions in CI.</span></div>
+      <div class="gate"><b>Latency gate</b><span>A p95 end-to-end number with a defined budget per stage of the pipeline.</span></div>
+      <div class="gate"><b>Cost gate</b><span>A cost-per-completed-task figure, compared against the manual baseline it replaces.</span></div>
+      <div class="gate"><b>Security gate</b><span>A red-team report covering injection, exfiltration and authority escalation, with fixes.</span></div>
+      <div class="gate"><b>Operability gate</b><span>A runbook, a rollback procedure, and traces sufficient to reconstruct any single run.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APPENDIX ================= -->
+<section class="appendix">
+  <div class="wrap">
+    <div class="rule-label">Working notes</div>
+    <div class="app-grid">
+      <div>
+        <h3>Prerequisites</h3>
+        <ul>
+          <li>Comfortable Python 3.11+; type hints and async</li>
+          <li>Linear algebra to matrix multiplication and dot products</li>
+          <li>Basic probability: distributions, sampling, expectation</li>
+          <li>Git, Docker, and one cloud or local GPU by Phase 4</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Suggested cadence</h3>
+        <ul>
+          <li>8&ndash;10 hours per week &rarr; 14&ndash;20 weeks total</li>
+          <li>Roughly 60% build, 40% reading and derivation</li>
+          <li>Toy project inside the phase; production project can run in parallel with the next phase</li>
+          <li>Phases 1&ndash;3 are strictly sequential; 4 and 5 can be swapped</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Two useful shortcuts</h3>
+        <ul>
+          <li><strong>Shipping something next month?</strong> Run 1 &rarr; 2 &rarr; 3 &rarr; 6, then return for 4 and 5.</li>
+          <li><strong>Interviewing or teaching?</strong> Run 1 &rarr; 2 &rarr; 5 &rarr; 3 &mdash; mechanics and agents carry the most conversational weight.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What a generated module contains</h3>
+        <ul>
+          <li>The 10-year-old explanation, then the architecture</li>
+          <li>Annotated, runnable reference code</li>
+          <li>Named failure modes with reproduction steps</li>
+          <li>Both milestone projects, spec'd to acceptance criteria</li>
+          <li>Value mapping and a short self-check</li>
+        </ul>
+      </div>
+    </div>
+    <p class="colophon">
+      Generative AI Mastery Track &middot; Rev. 2026.08<br>
+      All six phases are written and linked above &mdash; 34 modules, 12 milestone builds. Say a module number to go deeper on any one of them.
+    </p>
+  </div>
+</section>
+</body>
+</html>

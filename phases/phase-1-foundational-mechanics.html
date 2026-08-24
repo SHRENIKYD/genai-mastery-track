@@ -93,8 +93,6 @@ h4{font-size:16.5px;font-weight:650;font-variation-settings:"wdth" 104;margin:28
 /* layer 1 callout */
 .layer1{background:var(--accent-soft);border:1px solid var(--accent);border-left-width:4px;
   padding:22px 24px 18px;margin:26px 0 32px}
-.layer1 .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--accent);display:block;margin-bottom:12px}
 .layer1 p{margin-bottom:.85em}
 .layer1 p:last-child{margin-bottom:0}
 
@@ -223,7 +221,6 @@ td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;f
     </div>
 
     <div class="layer1">
-      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
       <p>Imagine you can only build with a fixed box of LEGO pieces &mdash; about 100,000 different shapes, decided before you were born. Common shapes like <em>the</em>, <em>ing</em>, and <em>&nbsp;is</em> are single ready-made pieces. Rare things like your friend's surname aren't in the box, so you build them out of tiny one-letter bricks stuck together.</p>
       <p>Two consequences follow immediately. First, you get charged by the <strong>piece</strong>, not by the idea &mdash; so a sentence in a language the box wasn't designed for costs three times as much to build, even though it says the same thing. Second, once a word is a single fused piece, you can't see the letters inside it any more. Ask how many <em>r</em>s are in "strawberry" and you're asking someone to count studs on a brick they only ever handled whole.</p>
     </div>
@@ -335,7 +332,6 @@ td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;f
     </div>
 
     <div class="layer1">
-      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
       <p>Picture a gigantic city where every word and sentence has a house. The city planner has one rule: <strong>things that mean similar things must live near each other.</strong> So <em>cat</em>, <em>kitten</em>, and <em>feline</em> are on the same street, <em>bicycle</em> is across town, and <em>dog</em> is a couple of blocks from <em>cat</em> &mdash; close, but not neighbours.</p>
       <p>Now searching stops being about matching letters. When someone asks "how do I look after my pet?", you don't hunt for those exact words &mdash; you go to that address and knock on the nearest doors. That is the entire idea behind semantic search. The catch is that the city has 1,536 dimensions instead of two, and "nearby" has to be defined very carefully, because measuring distance the wrong way sends you to the wrong neighbourhood.</p>
     </div>
@@ -429,7 +425,6 @@ td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;f
     </div>
 
     <div class="layer1">
-      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
       <p>A classroom is reading a sentence together, one student per word. To understand your own word, you shout a <strong>question</strong> to the room: "who here is a person doing something?" Every other student is wearing a <strong>name tag</strong> describing what they are, and holding a <strong>note card</strong> with what they actually know.</p>
       <p>You look at all the name tags and score how well each one answers your question. Then you take a bit of everyone's note card &mdash; a lot from the students whose tags matched, almost nothing from the rest &mdash; and mix them into your new understanding of your own word.</p>
       <p>Two rules make it work. Everyone does this simultaneously, so it's fast. And when the class is writing new text rather than reading, you're only allowed to look <em>backwards</em> &mdash; nobody gets to peek at words that haven't been written yet. That's it. Stack that ninety times and you have a language model.</p>
@@ -529,7 +524,6 @@ td.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;f
     </div>
 
     <div class="layer1">
-      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
       <p>The model has a whiteboard, and everything it currently knows is written on it. It has no memory outside that board &mdash; wipe it and the conversation never happened.</p>
       <p>To write the next word, it re-reads the whole board. Which sounds exhausting, and it would be, so it keeps a stack of sticky notes: once it has read a word and worked out what that word contributes, it writes that on a sticky note and never re-does the work. Reading a long board the first time is slow. After that, each new word only needs one new sticky note.</p>
       <p>That is the whole trick, and it explains something you have felt: the pause before the answer starts is <strong>reading the board</strong>. The speed the words then appear at is <strong>adding sticky notes</strong>. They are different jobs, limited by different things, and you fix them differently.</p>
@@ -619,7 +613,6 @@ kv_cache_gb(80, 32_000, 64, 128)            <span class="c"># -&gt;  83.9 GB   s
     </div>
 
     <div class="layer1">
-      <span class="tag">Layer 1 &mdash; Explain to a 10-year-old</span>
       <p>The model never picks the next word. What it hands you is a <strong>weather forecast</strong> over every possible word: "42% chance the next word is <em>the</em>, 12% <em>a</em>, 0.001% <em>banana</em>." Something else &mdash; a dial you control &mdash; then picks from that forecast.</p>
       <p><strong>Temperature</strong> is the adventurousness dial. Turn it to zero and you always take the single most likely word, which is reliable and, in long stretches, weirdly repetitive. Turn it up and you start letting unlikely words through, which is where surprise, style &mdash; and nonsense &mdash; come from.</p>
       <p>Here is the part worth sitting with: the forecast is always confident-looking, even when the model has no idea. It is trained to produce a <em>plausible</em> next word, and a plausible-sounding wrong answer scores well on that objective. Making things up is not a malfunction of the dial. It is what the machine was built to do, and the fix has to come from outside it.</p>

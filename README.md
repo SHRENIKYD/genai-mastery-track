@@ -13,7 +13,7 @@ running a governed, observable, cost-controlled LLM platform in production.
 
 Every module is written twice.
 
-- **"Explain to a 10-Year-Old"** — one analogy from the physical world that makes the mechanism
+- **"Intuition First"** — one analogy from the physical world that makes the mechanism
   click before any notation appears. If the analogy doesn't survive contact with the math, it gets
   replaced.
 - **"Deep Technical Architecture"** — mathematical intuition, tensor-level data flow, every
